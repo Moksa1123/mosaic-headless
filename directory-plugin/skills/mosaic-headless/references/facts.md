@@ -714,3 +714,44 @@ the source says it:
   (`bFz` / `bFZ`) where all 113 values were distinct. Mosaic itself sorts with
   `ORDER BY BINARY ordering` (`MosaicCurrentTheme.php`, line 187). Look for clashes
   with `GROUP BY BINARY ordering`.
+- **`success-screen` is `display: contents` too** (measured in Chromium on the forms
+  lab, 1.0.14): its own `backgroundColor` and padding never paint, so light text
+  styled for a dark success box sits on whatever is behind the form. Style the text
+  for the section's background, or put a `div` inside the success screen and give the
+  box styles to that. Do not set `display` on the success screen itself: an author
+  `display` beats the `[hidden]` it is shipped with, and the message would show
+  before any submit.
+- **A form with no `actionOptions.actions` sends nothing.** `FormDocument.php`
+  (line 134) runs zero actions and only writes the submission row. The email action's
+  recipient defaults to `admin_email` only once an email action exists
+  (`FormActionEmail.php`, lines 42 and 267).
+
+## $wpdb and Mosaic ids (demo, 2026-11-29)
+
+`$wpdb->update()`, `insert()` and `delete()` without a format array look columns up
+in `$wpdb->field_types`, which maps **`ID` to `%d`** for WordPress's own tables. Every
+Mosaic table names its uuid column `ID`, so the uuid is cast to an integer
+(`intval('3e98288b-...')` is 3; a letter-leading id is 0), and MySQL compares the
+varchar column with that number by converting each row's ID to a number. A
+`WHERE ID = 0` therefore matches every node whose id starts with a letter, and
+`WHERE ID = 9` every id like `0009afb6-...`. wpdb reports success.
+
+On the demo, one script replacing client names with `$wpdb->update('wp_mosaic_nodes',
+['data' => ...], ['ID' => $id, 'themeID' => $theme])` turned 318 intended row writes
+into about 15,800 overwritten rows across one theme: masters (every header and footer),
+components and some 210 templates, each holding one of the few values written last.
+Recovered row by row: the templates in scope from the backup taken just before the
+write; the rest from the hosting's nightly database dump, accepting a row only where
+its `revision` still equalled the dump's (no Mosaic commit since). One template created
+after the dump had no source.
+
+- Bind every id with `%s` in a prepared statement (`tools/node_write.php` does, and
+  its `selftest` checks letter-, digit- and `0`-leading ids). `theme_import.php` passes
+  an all-`%s` format array to `insert()` for the same reason.
+- Check that each write affected exactly one row, and that only one more row holds
+  the new value afterwards.
+- Dump the target rows before the first write, and keep every backup a later write in
+  the same job might need until the job is verified: the backups deleted earlier that
+  day would have covered the gap.
+- To find rows a bad write touched, look for rows whose `data` equals a value the
+  script wrote - the damage is not limited to `WHERE ID = 0`.

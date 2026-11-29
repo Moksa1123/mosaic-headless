@@ -6,7 +6,7 @@ license: "MIT"
 user-invocable: true
 metadata:
   author: "moksa (https://moksaweb.com)"
-  version: "1.44.0"
+  version: "1.45.0"
   homepage: "https://github.com/Moksa1123/mosaic-headless"
 ---
 
@@ -57,6 +57,7 @@ is it safe / does it render".
 | `tools/build_page.py` | commit one page spec through the verified write path; refuses unsafe types, bad placement, out-of-enum values | stdlib |
 | `tools/build_site.py` | a whole site: one master with the shell, one document per page, components. Makes a NEW master every run: never build only some pages | stdlib |
 | `tools/sync_nodes.py` | update a built site in place: only the nodes that changed, on the masters it already has; dry run unless `--apply` (bindings from `list_bindings.php`) | stdlib |
+| `tools/node_write.php` | change existing nodes' data by id with WP-CLI: backup first, `%s`-bound ids, exactly one row per write; dry run unless `apply`. Never write `wp_mosaic_*` with `$wpdb->update` - it binds `ID` as an integer | WP-CLI |
 | `tools/interactions.py` | library: every interaction shape the editor stores (`tween`, `on`, `mode_switch`...) | stdlib |
 | `tools/from_elementor.py` | Elementor `_elementor_data` -> Mosaic spec, unconverted elements named | stdlib |
 | `tools/theme_zip.py`, `theme_export.php` / `theme_import.php` | move a whole theme | stdlib / WP-CLI |

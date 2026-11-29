@@ -49,8 +49,9 @@ minor bump. A patch is a fix that changes no stored shape and no table.
 
 ## After publishing
 
-Installed copies (the global `~/.claude/skills/mosaic-headless` and the profile
-copies) are refreshed separately, never as part of a release: other projects
+Right after the tag is published, refresh every installed copy (the global
+`~/.claude/skills/mosaic-headless` and the profile copies) to the new version -
+no separate agreement is needed (owner's decision, 2026-11-29). Other projects
 import `build_page.py`, `build_site.py` and `sweep_node_types.py` from the
-installed copy, so a refresh waits for their owners' agreement. Report the md5 of
-those three files before and after any refresh.
+installed copy, so tell their owners afterwards which of the three changed, with
+the md5 of each before and after the refresh.
