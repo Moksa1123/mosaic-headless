@@ -84,7 +84,9 @@ Committed with `ordering: "a0"` on a theme of 123 templates (1.0.14, demo,
 string, a new `revision` and a new `modified_gmt`. Their relative order stayed the
 same, so routing did not change, and deleting the new template did not put the old
 strings back. A table checksum taken before such a commit will not match after it.
-To leave the other rows alone, use an `ordering` after the last one.
+To leave the other rows alone, use an `ordering` after the last one. Compare `ordering` values
+with `BINARY`: the column sorts case-insensitively in SQL but Mosaic orders by
+`BINARY ordering`, so `bFz` and `bFZ` are different places (references/facts.md).
 
 **A template_assigns row with empty `parentID` and `parentType` binds nothing.** It is
 what the editor writes for "Auto template" (`TemplateAssign` treats it as

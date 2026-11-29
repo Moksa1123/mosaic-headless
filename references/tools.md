@@ -54,6 +54,7 @@ Every tool in `tools/`, and where the REST session comes from. Moved out of SKIL
 | `mint_session.php` | a matching cookie + `wp_rest` nonce from WP-CLI; `wp eval-file tools/mint_session.php - 20` sets the lifetime in hours (12 by default; the nonce itself lapses within a day). A run that hits an expired session now says SESSION EXPIRED |
 | `mosaic_config.py` | the one place a tool resolves the site URL and session - environment (`MOSAIC_SITE_URL` / `MOSAIC_REST_COOKIE` / `MOSAIC_REST_NONCE`) over `--config` file, so a credential never has to be written to disk |
 | `override_health.sql` | read only, `wp db query < tools/override_health.sql`: component instances whose override nodes heal emptied into `{"override":{"originalID":…}}` shells, and duplicate override nodes. Run it before and after deleting a root or changing a component (references/facts.md) |
+| `email_template_check.php` | read only, `wp eval-file tools/email_template_check.php`: on a Mosaic site with WooCommerce, whether each block-email template (`email-general`, `wooemailtemplate`, every `woo_email` one) resolves to Mosaic's "Mosaic is running!" placeholder. Sends no mail; exits 1 only when block emails are on and one is replaced (references/facts.md) |
 | `check_tables.py` | re-extract all eleven source-derived tables and diff them against the shipped ones - the check for a table that is not wrong but STALE, which nothing else can see |
 
 ## The session, and where it comes from

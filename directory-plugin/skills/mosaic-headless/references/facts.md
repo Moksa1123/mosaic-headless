@@ -611,3 +611,106 @@ What to do: take the store out of coming-soon mode (go live), and give the store
 Mosaic templates. Not measured: a store page that DOES have a Mosaic template while
 coming-soon is on may print two documents (WooCommerce's page and Mosaic's) - the
 code predicts it; testing it needs a store template written on the demo.
+
+## WooCommerce block emails become "Mosaic is running!" (demo, 2026-11-29)
+
+Mosaic 1.0.14, WooCommerce 11.3.1, read in source and reproduced on the demo inside
+one WP-CLI process (block email editor switched on for that process only, every mail
+blocked by `pre_wp_mail`, nothing written, nothing sent).
+
+**Cause.** `MosaicCurrentTheme.php` (lines 114-155) hooks `get_block_file_template`
+at priority 10. For any `wp_template` id whose theme part is a Mosaic theme
+(`mosaic-1-1-<uuid>//…`, `WPThemeManager::templateIDIsMosaicTheme`) and whose slug
+Mosaic has no template for, it builds a template whose content is
+`themes/mosaic/templates/running.html` - a single `<h1>Mosaic is running!</h1>`
+(line 138). WooCommerce's block email renderer asks for its frame templates exactly
+that way: `get_block_template( get_stylesheet() . '//' . $slug )`
+(`packages/email-editor/src/Engine/Templates/class-templates.php`, line 74), slug
+`wooemailtemplate` or `email-general` (`Renderer/class-renderer.php`, line 118).
+WordPress only reaches the registered (plugin) template after that filter, so the
+placeholder wins.
+
+**What breaks.** Measured: `email-general` and `wooemailtemplate` both resolved to
+the 105-byte placeholder (`source=theme`), and rendering a throwaway email body
+through WooCommerce's own renderer gave a 3,420-byte message that contained
+"Mosaic is running!" and **not** the body text. No error, no log line - the email is
+sent like that. Only sites with the block email editor ON
+(`woocommerce_feature_block_email_editor_enabled = yes`) send these; classic emails
+use WooCommerce's PHP templates and do not go through this lookup
+(`WC_Email::get_content()`, `class-wc-email.php` line 907, takes the block path only
+when block content exists).
+
+**Scope.** Every slug Mosaic has no template for gets the placeholder, not only
+emails: `single-product`, `checkout`, `coming-soon` and a made-up slug all did. On
+the front end that is invisible (Mosaic renders pages through its own `index.php`);
+it shows wherever something reads the block template's content - WooCommerce's block
+emails are the case met in the field.
+
+**Fix - a mu-plugin or site plugin, recommended form:**
+
+```php
+add_filter('get_block_file_template', function ($template, $id, $type) {
+    if ($type !== 'wp_template' || !is_string($id) || strpos($id, 'mosaic-') !== 0) {
+        return $template;                                   // not a Mosaic theme id
+    }
+    $slug = explode('//', $id, 2)[1] ?? '';
+    $registered = WP_Block_Templates_Registry::get_instance()->get_by_slug($slug);
+    if (!$registered instanceof WP_Block_Template
+        || !in_array('woo_email', (array) $registered->post_types, true)) {
+        return $template;                                   // site templates stay Mosaic's
+    }
+    $copy = clone $registered;                              // never edit the registry's object
+    $copy->id = $id;
+    return $copy;
+}, 20, 3);                                                  // after Mosaic's priority 10
+```
+
+Two fixes already run in the field; both were tried on the demo and both work
+(the templates came back as `source=plugin`, the rendered email was 9,911 bytes with
+the body in it and no placeholder):
+
+- slug test: give back the registered template when the slug contains `email` and
+  the theme starts with `mosaic-`.
+- post-type test (above): give it back when WooCommerce registered the template for
+  `woo_email`.
+
+Why the post-type test: it uses WooCommerce's own declaration of what is an email
+template, so a future email template with another slug is covered, and a site or
+plugin template that merely has "email" in its slug (an "email preferences" page) is
+left to Mosaic. The clone keeps the registry's shared object untouched; giving the
+copy the requested id is consistency only - the rendered email was identical either
+way. Keep the `mosaic-` prefix test so the filter does nothing on other themes.
+
+**Check without sending mail:** `wp eval-file tools/email_template_check.php` asks
+`get_block_template()` for every `woo_email` template the way WooCommerce does and
+prints OK / REPLACED; it exits 1 only when block emails are on and a template is
+replaced, and warns when they are off (what turning them on would do). To see a whole
+email, render it in a process where `pre_wp_mail` returns `true` - a test site may
+have no mail isolation of its own (the demo has none), so never trigger a real send.
+
+## Form submissions, page-builder notes (demo, 2026-11-29)
+
+Reported by the session filming the demo, checked against the 1.0.14 source where
+the source says it:
+
+- **A front-end form submit always writes a row to `wp_mosaic_submissions`**
+  (`clientIP`, `userAgent`, `valuesJSON`, `spamProtectionJSON`), whatever actions the
+  form has, and the first submit creates the option `mosaic_form_upload_hmac_key`
+  (`Submissions/Upload/SecureUploadStore.php`, line 300). List both as expected
+  changes when comparing a site before and after a form test, and delete the test rows
+  afterwards. A form with a send-email action really sends: the recipient defaults to
+  the site's `admin_email`.
+- **A page URL with `?s=`** (WordPress's search parameter) makes the form's POST
+  answer 404 with `success: true`, and the front end shows its "could not confirm"
+  message. Test forms on the plain URL.
+- **`mosaic-accordion` is `display: contents`**, so its `getBoundingClientRect()` is
+  all zeros; measure `.m-accordion-item` instead.
+- **A text node's default line height is 24px.** Set `lineHeight` whenever the
+  font size goes up - at 64px two lines overlap.
+- **A fixed header with z-index 100** (a master header) covers a sticky element with a
+  lower one; a sticky reading-progress bar needs `zIndex` 200 or more to stay visible.
+- **`ordering` compares case-insensitively in SQL.** The column has the table's
+  default collation, so `GROUP BY ordering` on the demo showed 27 "duplicates"
+  (`bFz` / `bFZ`) where all 113 values were distinct. Mosaic itself sorts with
+  `ORDER BY BINARY ordering` (`MosaicCurrentTheme.php`, line 187). Look for clashes
+  with `GROUP BY BINARY ordering`.
