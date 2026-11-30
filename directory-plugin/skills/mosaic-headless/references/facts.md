@@ -754,4 +754,21 @@ after the dump had no source.
   the same job might need until the job is verified: the backups deleted earlier that
   day would have covered the gap.
 - To find rows a bad write touched, look for rows whose `data` equals a value the
-  script wrote - the damage is not limited to `WHERE ID = 0`.
+  script wrote - the damage is not limited to `WHERE ID = 0`. Group the rows holding
+  each such value by `intval(ID)`: a value held only by ids with the same integer
+  prefix (43..., 98...) is a cast victim. Checked this way the next day, 52 rows were
+  still damaged; the backups taken just before the script already held the damaged
+  values, so the older full dump (revision equal) was the source.
+- Restoring an override row whose `originalID` the bad write had replaced can meet a
+  shell that heal created meanwhile for the same instance and original: run
+  `tools/override_health.sql` (result 2, duplicates) after such a restore.
+
+**Empty objects through PHP.** `json_decode($s, true)` turns `{}` into `array()`, and
+`wp_json_encode` writes that back as `[]` - for a template root (always `{}`) or any
+nested empty object (`"states":{"&":{}}`). `tools/node_write.php` up to 1.45.0 decoded
+changes.json that way, so a `{}` value was stored as `[]`, and its dry run could not show
+it (it compared through the same round trip). From 1.45.1 it decodes as objects, keeps
+a string value verbatim, writes its backup as the stored strings, and `selftest` checks
+`{}`, a nested `{}` and `[]`. With an older copy, give every value as a JSON string. Any
+other PHP that rewrites node data must decode without `assoc`, or compare and write
+strings.

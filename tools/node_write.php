@@ -30,7 +30,13 @@
  *   - after each write, the number of rows holding the new value must have gone up by
  *     exactly one (it catches a WHERE that matched more than it should, even when
  *     the affected count looks right);
- *   - save the target rows before the first write, and print where.
+ *   - save the target rows before the first write, and print where;
+ *   - decode changes.json as objects: an empty object {} must be written as {}, never [].
+ *     Up to 1.45.0 this tool decoded with assoc=true, so {} (a template root, or any
+ *     nested empty object such as "states":{"&":{}}) came back from wp_json_encode as
+ *     [] - and the dry run could not show it, because it compared through the same
+ *     lossy round trip. A value given as a JSON string is written verbatim, then and now.
+ * `selftest` also checks that {}, a nested {}, [] and a string value come out unchanged.
  * `selftest` builds a TEMPORARY copy of wp_mosaic_nodes (gone when the process ends),
  * writes to a letter-leading, a digit-leading ('0009afb6'), an exponent-looking
  * ('9e1b...') and a '0'-leading id, and checks that only that one row changed each time.
@@ -65,6 +71,19 @@ function mosaic_node_write_encode($v) {
     return $s;
 }
 
+/**
+ * changes.json text -> [node ID => the exact string to store]. Decoded as objects, not
+ * arrays: with assoc=true an empty object {} comes back as array() and wp_json_encode
+ * writes it as [] (up to 1.45.0 - see the header). A string value is kept verbatim.
+ */
+function mosaic_node_write_parse($text) {
+    $changes = json_decode($text);
+    if (!is_object($changes) || !get_object_vars($changes)) WP_CLI::error('changes.json must be a non-empty {"<node ID>": data} object');
+    $out = [];
+    foreach (get_object_vars($changes) as $id => $data) $out[(string) $id] = mosaic_node_write_encode($data);
+    return $out;
+}
+
 if (($args[0] ?? '') === 'selftest') {
     $src = $wpdb->prefix . 'mosaic_nodes';
     $tmp = $wpdb->prefix . 'mosaic_nodes_nwtest';
@@ -89,6 +108,30 @@ if (($args[0] ?? '') === 'selftest') {
         $fail += $ok ? 0 : 1;
         echo ($ok ? 'PASS ' : 'FAIL ') . $id . ' changed=[' . implode(',', $changed) . ']' . ($err ? " err=$err" : '') . "\n";
     }
+    // empty objects and arrays must survive the changes.json round trip unchanged
+    $shapes = [
+        'empty object' => '{}',
+        'nested empty object' => '{"style":{"states":{"&":{}}},"text":"a"}',
+        'empty array' => '{"interactions":[]}',
+        'top-level empty array' => '[]',
+    ];
+    $file = [];
+    $k = 0;
+    foreach ($shapes as $label => $json) $file[$ids[$k++]] = json_decode($json);
+    $file[$ids[$k]] = '{"keep":{},"as":"string"}';   // a string value is written verbatim
+    $parsed = mosaic_node_write_parse(wp_json_encode($file));
+    $expect = array_values($shapes);
+    $expect[] = '{"keep":{},"as":"string"}';
+    $k = 0;
+    foreach (array_merge(array_keys($shapes), ['string value']) as $label) {
+        $id = $ids[$k];
+        $err = mosaic_node_write_one($tmp, $theme, $id, $parsed[$id]);
+        $stored = $wpdb->get_var($wpdb->prepare("SELECT data FROM `$tmp` WHERE BINARY ID = %s", $id));
+        $ok = $err === null && $stored === $expect[$k];
+        $fail += $ok ? 0 : 1;
+        echo ($ok ? 'PASS ' : 'FAIL ') . "$label: stored $stored" . ($err ? " err=$err" : '') . "\n";
+        $k++;
+    }
     // the unsafe call, for the record: show what $wpdb->update does with the same id
     $n = $wpdb->update($tmp, ['data' => '{"text":"unsafe"}'], ['ID' => $ids[0], 'themeID' => $theme]);
     echo "for comparison, \$wpdb->update without formats on {$ids[0]} affected $n rows (" . (strpos($wpdb->last_query, 'ID` = 0') !== false ? 'WHERE ID = 0' : $wpdb->last_query) . ")\n";
@@ -104,19 +147,16 @@ $apply = ($args[2] ?? '') === 'apply';
 if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $theme) || !is_file($file)) {
     WP_CLI::error('usage: wp eval-file node_write.php <themeID> <changes.json> [apply] | selftest');
 }
-$changes = json_decode(file_get_contents($file), true);
-if (!is_array($changes) || !$changes) WP_CLI::error('changes.json must be a non-empty {"<node ID>": data} object');
+$changes = mosaic_node_write_parse(file_get_contents($file));
 $table = $wpdb->prefix . 'mosaic_nodes';
 
 $backup = [];
 $todo = [];
-foreach ($changes as $id => $data) {
-    $id = (string) $id;
+foreach ($changes as $id => $new) {
     $rows = $wpdb->get_col($wpdb->prepare("SELECT data FROM `$table` WHERE BINARY ID = %s AND themeID = %s", $id, $theme));
     if (count($rows) !== 1) WP_CLI::error("$id: " . count($rows) . " rows in theme $theme, expected 1");
-    $new = mosaic_node_write_encode($data);
     if ($rows[0] === $new) continue;
-    $backup[$id] = json_decode($rows[0]);
+    $backup[$id] = $rows[0];   // the stored string itself, so an undo writes it back byte for byte
     $todo[$id] = $new;
 }
 echo count($changes) . " node(s) given, " . count($todo) . " differ from the site\n";
