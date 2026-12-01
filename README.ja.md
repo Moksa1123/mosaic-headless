@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/node_properties-120-success?style=flat-square" alt="120 個の node プロパティ">
   <img src="https://img.shields.io/badge/style_properties-101-success?style=flat-square" alt="101 個のスタイルプロパティ">
   <img src="https://img.shields.io/badge/responsive_checks-733-blueviolet?style=flat-square" alt="733 件のレスポンシブ検査">
-  <img src="https://img.shields.io/badge/self--tests-67-blueviolet?style=flat-square" alt="67 項目のセルフテスト">
+  <img src="https://img.shields.io/badge/self--tests-75-blueviolet?style=flat-square" alt="75 項目のセルフテスト">
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@ English: Mosaic Pro, Nextend, build a Mosaic page without the editor, Mosaic pad
 | `from_elementor.py` / `verify_conversion.py` | Elementor から Mosaic へ変換し、内容が届いたことを確認 | ローカルファイル／あなたのサイト |
 | `verify_rwd.py`、`verify_browser.py`、`verify_*.py` | 配信ページを Chromium で読む | あなたのサイト（読み取り） |
 | `theme_zip.py`、`theme_export.php` / `theme_import.php` | テーマ全体の移行 | あなたのサイト（REST／WP-CLI） |
-| `static_export.py` | サイト全体の静的 ZIP（Mosaic Pro の静的エクスポート） | あなたのサイト（REST） |
+| `static_export.py` | サイト全体の静的コピー（Mosaic Pro の静的エクスポート）：ZIP、またはサーバー上のフォルダーに書き出して SSH で固めて取得。フォームに残る Webhook URL を一覧表示 | あなたのサイト（REST、フォルダーは SSH） |
 | `sync_nodes.py` + `list_bindings.php` | 構築済みサイトをその場で更新：変わったノードだけを既存の master のまま書き換え。`--apply` なしはプレビューのみ | あなたのサイト（REST。紐付けは WP-CLI で読む） |
 | `data_upgrade.py` | プラグイン更新後に Mosaic のデータ移行を実行 | あなたのサイト（REST） |
 | `scan_inline_tags.py` / `fix_inline_tags.py` | 1.0.11+ で HTML タグがそのまま表示されるテキストを検出・修正 | あなたのサイト（REST） |
@@ -184,7 +184,7 @@ node type、node プロパティ、スタイルプロパティ、スタイル状
 | `data/theme-zip-verification.csv` | 22 | Mosaic 自身のテーマ ZIP を往復させて比較 |
 | `data/conversion-batch.csv` | 19 | あるサイトのすべての Elementor ページを変換・構築・検査 |
 
-- セルフテスト：`python tools/test_mosaic.py`、オフラインの 67 項目（検索、中国語の用語、構築結果の形と拒否ルール、公開されている構築インターフェース、このリポジトリの数値とプライバシー）。
+- セルフテスト：`python tools/test_mosaic.py`、オフラインの 75 項目（検索、中国語の用語、構築結果の形と拒否ルール、公開されている構築インターフェース、このリポジトリの数値とプライバシー）。
 - evals：Mosaic 1.0.10〜1.0.12 の挙動に関する 16 問。skill ありで 16/16、なしで 0/16。結果：[evals/RESULTS.md](evals/RESULTS.md)。
 - `SKILL.md`、これらの README、バッジの数値は、`tools/check_numbers.py` がデータと照合しています。詳細：[verification-record.md](references/verification-record.md)。
 

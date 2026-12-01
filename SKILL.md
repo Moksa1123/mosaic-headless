@@ -6,7 +6,7 @@ license: "MIT"
 user-invocable: true
 metadata:
   author: "moksa (https://moksaweb.com)"
-  version: "1.47.0"
+  version: "1.48.0"
   homepage: "https://github.com/Moksa1123/mosaic-headless"
 ---
 
@@ -61,7 +61,7 @@ is it safe / does it render".
 | `tools/interactions.py` | library: every interaction shape the editor stores (`tween`, `on`, `mode_switch`...) | stdlib |
 | `tools/from_elementor.py` | Elementor `_elementor_data` -> Mosaic spec, unconverted elements named | stdlib |
 | `tools/theme_zip.py`, `theme_export.php` / `theme_import.php` | move a whole theme | stdlib / WP-CLI |
-| `tools/static_export.py` | Mosaic Pro static export to a ZIP (a backup), no wp-admin | stdlib |
+| `tools/static_export.py` | Mosaic Pro static export (a backup), no wp-admin: a ZIP, or `--folder` on the server (outside the web root) packed and fetched with `--ssh`; warns on webhook URLs in forms (`--forms strip/replace`) | stdlib (+ ssh) |
 | `tools/verify_*.py`, `audit_mobile.py` | check the delivered page in Chromium | `playwright` |
 | `tools/test_mosaic.py` | self-test (offline) | stdlib |
 

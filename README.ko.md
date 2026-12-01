@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/node_properties-120-success?style=flat-square" alt="120개 node 속성">
   <img src="https://img.shields.io/badge/style_properties-101-success?style=flat-square" alt="101개 스타일 속성">
   <img src="https://img.shields.io/badge/responsive_checks-733-blueviolet?style=flat-square" alt="733개 반응형 검사">
-  <img src="https://img.shields.io/badge/self--tests-67-blueviolet?style=flat-square" alt="67개 자체 테스트">
+  <img src="https://img.shields.io/badge/self--tests-75-blueviolet?style=flat-square" alt="75개 자체 테스트">
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@ English: Mosaic Pro, Nextend, build a Mosaic page without the editor, Mosaic pad
 | `from_elementor.py` / `verify_conversion.py` | Elementor를 Mosaic로 변환하고 내용이 옮겨졌는지 확인 | 로컬 파일/사용자의 사이트 |
 | `verify_rwd.py`, `verify_browser.py`, `verify_*.py` | 전달된 페이지를 Chromium으로 읽기 | 사용자의 사이트(읽기) |
 | `theme_zip.py`, `theme_export.php` / `theme_import.php` | 테마 전체 이전 | 사용자의 사이트(REST/WP-CLI) |
-| `static_export.py` | 사이트 전체 정적 ZIP(Mosaic Pro 정적 내보내기) | 사용자의 사이트(REST) |
+| `static_export.py` | 사이트 전체 정적 사본(Mosaic Pro 정적 내보내기): ZIP, 또는 서버의 폴더로 내보낸 뒤 SSH로 묶어 가져옴. 폼에 남은 웹훅 URL 목록 표시 | 사용자의 사이트(REST, 폴더는 SSH) |
 | `sync_nodes.py` + `list_bindings.php` | 구축된 사이트를 제자리에서 갱신: 바뀐 노드만 기존 master 그대로 수정. `--apply` 없이는 미리보기만 | 사용자의 사이트(REST. 연결 관계는 WP-CLI로 읽기) |
 | `data_upgrade.py` | 플러그인 업데이트 후 Mosaic 데이터 마이그레이션 실행 | 사용자의 사이트(REST) |
 | `scan_inline_tags.py` / `fix_inline_tags.py` | 1.0.11+에서 HTML 태그가 그대로 보이는 텍스트를 찾아 수정 | 사용자의 사이트(REST) |
@@ -184,7 +184,7 @@ node type, node 속성, 스타일 속성, 스타일 상태는 플러그인 소�
 | `data/theme-zip-verification.csv` | 22 | Mosaic 자체 테마 ZIP을 왕복시켜 비교 |
 | `data/conversion-batch.csv` | 19 | 한 사이트의 모든 Elementor 페이지를 변환, 구축, 검사 |
 
-- 자체 테스트: `python tools/test_mosaic.py`, 오프라인 테스트 67개(조회, 중국어 용어, 구축 결과의 형태와 거부 규칙, 공개된 구축 인터페이스, 이 저장소의 숫자와 개인정보).
+- 자체 테스트: `python tools/test_mosaic.py`, 오프라인 테스트 75개(조회, 중국어 용어, 구축 결과의 형태와 거부 규칙, 공개된 구축 인터페이스, 이 저장소의 숫자와 개인정보).
 - evals: Mosaic 1.0.10~1.0.12 동작에 관한 16문항. skill 사용 시 16/16, 미사용 시 0/16. 결과: [evals/RESULTS.md](evals/RESULTS.md).
 - `SKILL.md`, 이 README들, 배지의 숫자는 `tools/check_numbers.py`가 데이터와 대조합니다. 자세한 내용: [verification-record.md](references/verification-record.md).
 

@@ -55,7 +55,10 @@ wp eval-file tools/theme_import.php theme.json "Copy" rebind activate
 python tools/theme_zip.py export --config c.json --out theme.zip
 python tools/theme_zip.py import --config c.json --zip theme.zip            # test mode
 python tools/theme_zip.py import --config c.json --zip theme.zip --activate # goes live
-python tools/static_export.py --config c.json --out site-static.zip    # Mosaic 1.0.15+, zip only
+python tools/static_export.py --config c.json --out site-static.zip    # Mosaic 1.0.15+, ZIP
+python tools/static_export.py --config c.json --folder /home/<app>/private_html/static-<date> \
+       --ssh <host> --fetch site-static.tgz       # big site: folder on the server, packed + fetched
+python tools/static_export.py --scan site-static.tgz --forms strip   # webhook URLs out before publishing
 wp eval-file tools/theme_zip_compare.php <source> <copy> theme-zip-verification.csv
 wp eval-file tools/theme_delete.php <copy>
 python tools/probe.py --config lab.json --cases cases.json   # ad-hoc measurement

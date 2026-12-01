@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/node_properties-120-success?style=flat-square" alt="120 node properties">
   <img src="https://img.shields.io/badge/style_properties-101-success?style=flat-square" alt="101 style properties">
   <img src="https://img.shields.io/badge/responsive_checks-733-blueviolet?style=flat-square" alt="733 responsive checks">
-  <img src="https://img.shields.io/badge/self--tests-67-blueviolet?style=flat-square" alt="67 self-tests">
+  <img src="https://img.shields.io/badge/self--tests-75-blueviolet?style=flat-square" alt="75 self-tests">
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@ English: Mosaic Pro, Nextend, build a Mosaic page without the editor, Mosaic pad
 | `from_elementor.py` / `verify_conversion.py` | Elementor to Mosaic, and proof the content arrived | local file / your site |
 | `verify_rwd.py`, `verify_browser.py`, `verify_*.py` | read the delivered page in Chromium | your site (read) |
 | `theme_zip.py`, `theme_export.php` / `theme_import.php` | move a whole theme | your site (REST / WP-CLI) |
-| `static_export.py` | static ZIP of the whole site (Mosaic Pro static export) | your site (REST) |
+| `static_export.py` | static copy of the whole site (Mosaic Pro static export): a ZIP, or a folder on the server packed and fetched over SSH; lists webhook URLs left in forms | your site (REST; SSH for the folder) |
 | `sync_nodes.py` + `list_bindings.php` | update a built site in place: only changed nodes, on the masters it already has; dry run unless `--apply` | your site (REST; bindings read with WP-CLI) |
 | `data_upgrade.py` | run Mosaic's data migration after a plugin update | your site (REST) |
 | `scan_inline_tags.py` / `fix_inline_tags.py` | find and fix text that prints HTML tags on 1.0.11+ | your site (REST) |
@@ -184,7 +184,7 @@ Node types, node properties, style properties and style states are extracted fro
 | `data/theme-zip-verification.csv` | 22 | Mosaic's own theme ZIP round-tripped and compared |
 | `data/conversion-batch.csv` | 19 | every Elementor page of a site converted, built and checked |
 
-- Self-test: `python tools/test_mosaic.py`, 67 offline tests (lookups, Chinese terms, the build output's shape and refusals, the public build interface, this repository's numbers and privacy).
+- Self-test: `python tools/test_mosaic.py`, 75 offline tests (lookups, Chinese terms, the build output's shape and refusals, the public build interface, this repository's numbers and privacy).
 - Evals: 16 questions about Mosaic 1.0.10 to 1.0.12 behaviour; with the skill 16/16, without it 0/16. Results: [evals/RESULTS.md](evals/RESULTS.md).
 - Every number in `SKILL.md`, these READMEs and their badges is checked against the data by `tools/check_numbers.py`. Detail: [verification-record.md](references/verification-record.md).
 

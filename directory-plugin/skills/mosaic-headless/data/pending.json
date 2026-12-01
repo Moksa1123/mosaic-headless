@@ -157,8 +157,8 @@
   },
   {
    "date": "2026-12-01",
-   "question": "Static export to the folder and Cloudflare targets (1.0.15)",
-   "why_not_found": "only the zip target was run on the test site; folder writes on the server and Cloudflare needs an account",
+   "question": "Static export to the Cloudflare target (1.0.15)",
+   "why_not_found": "zip and folder were run on the test site (folder 2026-12-01 with static_export.py --folder); Cloudflare needs an account",
    "asked_by": "mosaic skill (1.0.15 upgrade)",
    "status": "open"
   },
