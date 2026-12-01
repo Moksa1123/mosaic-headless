@@ -149,9 +149,12 @@ EvaluatorFunctions,round_up,,Mosaic\Plugins\EvaluatorFunctions\RoundUp,Mosaic/Pl
 EvaluatorFunctions,substr,,Mosaic\Plugins\EvaluatorFunctions\Substr,Mosaic/Plugins/EvaluatorFunctions/Substr/EvaluatorFunctionSubstr.php
 EvaluatorFunctions,sum,,Mosaic\Plugins\EvaluatorFunctions\Sum,Mosaic/Plugins/EvaluatorFunctions/Sum/EvaluatorFunctionSum.php
 FormActions,email,,Mosaic\Plugins\FormActions\Email,Mosaic/Plugins/FormActions/Email/FormActionEmail.php
+FormActions,formspark,,Mosaic\Plugins\FormActions\Formspark,Mosaic/Plugins/FormActions/Formspark/FormActionFormsparkAbstract.php
+FormActions,formspree,,Mosaic\Plugins\FormActions\Formspree,Mosaic/Plugins/FormActions/Formspree/FormActionFormspreeAbstract.php
 FormActions,kit,,Mosaic\Plugins\FormActions\Kit,Mosaic/Plugins/FormActions/Kit/FormActionKitAbstract.php
 FormActions,mailchimp,,Mosaic\Plugins\FormActions\Mailchimp,Mosaic/Plugins/FormActions/Mailchimp/FormActionMailchimpAbstract.php
 FormActions,mailerlite,,Mosaic\Plugins\FormActions\MailerLite,Mosaic/Plugins/FormActions/MailerLite/FormActionMailerLiteAbstract.php
+FormActions,make,,Mosaic\Plugins\FormActions\Make,Mosaic/Plugins/FormActions/Make/FormActionMakeAbstract.php
 FormActions,redirect,,Mosaic\Plugins\FormActions\Redirect,Mosaic/Plugins/FormActions/Redirect/FormActionRedirect.php
 FormActions,search,,Mosaic\Plugins\FormActions\Search,Mosaic/Plugins/FormActions/Search/FormActionSearch.php
 FormActions,webhook,,Mosaic\Plugins\FormActions\Webhook,Mosaic/Plugins/FormActions/Webhook/FormActionWebhookAbstract.php
@@ -304,3 +307,6 @@ Paths,single.php,,,Mosaic/Plugins/Paths/PathSingle.php
 Paths,taxonomy,,,Mosaic/Plugins/Paths/PathTaxonomies.php
 Paths,page,,,Mosaic/Plugins/Paths/PathTaxonomiesSingle.php
 Paths,post,,,Mosaic/Plugins/Paths/PathTaxonomiesSingle.php
+DeployTargets,cloudflare,,Mosaic\Plugins\Pro\DeployTargets\Cloudflare,Mosaic/Plugins/Pro/DeployTargets/Cloudflare/DeployTargetCloudflare.php
+DeployTargets,folder,,Mosaic\Plugins\Pro\DeployTargets\Folder,Mosaic/Plugins/Pro/DeployTargets/Folder/DeployTargetFolder.php
+DeployTargets,zip,,Mosaic\Plugins\Pro\DeployTargets\Zip,Mosaic/Plugins/Pro/DeployTargets/Zip/DeployTargetZip.php

@@ -154,6 +154,20 @@
    "why_not_found": "observed on the demo only (references/facts.md, No Mosaic template section); the code path that skips Mosaic's status for a query string was not traced. It matters because verify_navigation.py adds ?_v= and so misses the 406",
    "asked_by": "skill 總機 (template brief 2026-11-28)",
    "status": "open"
+  },
+  {
+   "date": "2026-12-01",
+   "question": "Static export to the folder and Cloudflare targets (1.0.15)",
+   "why_not_found": "only the zip target was run on the test site; folder writes on the server and Cloudflare needs an account",
+   "asked_by": "mosaic skill (1.0.15 upgrade)",
+   "status": "open"
+  },
+  {
+   "date": "2026-12-01",
+   "question": "Webhook sendAllFields on existing forms (1.0.15)",
+   "why_not_found": "read from source (on unless the setting is 0); not sent to a real endpoint on the test site",
+   "asked_by": "mosaic skill (1.0.15 upgrade)",
+   "status": "open"
   }
  ]
 }

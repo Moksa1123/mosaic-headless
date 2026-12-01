@@ -102,6 +102,6 @@ Moved out of SKILL.md on 2026-11-16 (skill SOP pass). `scripts/check-release.mjs
 | `data/animatable-properties.csv` | 22 | source — what a keyframe can drive (**not** the same set as the style properties) |
 | `data/condition-subjects.csv` | 59 | **live** — condition subjects per context |
 | `data/condition-comparators.csv` | 12 | **live** — comparators and their operator sets, captured on 1.0.9; the two date rows carry 1.0.10's four operators (after, after-or-equal, before, before-or-equal) from its source |
-| `data/pluggables.csv` | 305 | source — every `setID()` by registry |
-| `data/rest-routes.csv` | 115 | **live** — method, path, args |
+| `data/pluggables.csv` | 311 | source — every `setID()` by registry |
+| `data/rest-routes.csv` | 120 | **live** — method, path, args |
 | `data/db-columns.csv` | 210 | **live** — every column of all 23 tables |
