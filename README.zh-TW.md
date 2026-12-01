@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/node_properties-120-success?style=flat-square" alt="120 個 node 屬性">
   <img src="https://img.shields.io/badge/style_properties-101-success?style=flat-square" alt="101 個樣式屬性">
   <img src="https://img.shields.io/badge/responsive_checks-733-blueviolet?style=flat-square" alt="733 條 RWD 檢查">
-  <img src="https://img.shields.io/badge/self--tests-67-blueviolet?style=flat-square" alt="67 項自我測試">
+  <img src="https://img.shields.io/badge/self--tests-75-blueviolet?style=flat-square" alt="75 項自我測試">
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@ English: Mosaic Pro, Nextend, build a Mosaic page without the editor, Mosaic pad
 | `from_elementor.py` / `verify_conversion.py` | Elementor 轉 Mosaic，並證明內容都搬過來 | 本機檔案／你的網站 |
 | `verify_rwd.py`、`verify_browser.py`、`verify_*.py` | 用 Chromium 讀實際送出的頁面 | 你的網站（唯讀） |
 | `theme_zip.py`、`theme_export.php` / `theme_import.php` | 搬整個佈景 | 你的網站（REST／WP-CLI） |
-| `static_export.py` | 整站靜態 ZIP（Mosaic Pro 靜態匯出） | 你的網站（REST） |
+| `static_export.py` | 整站靜態副本（Mosaic Pro 靜態匯出）：ZIP，或匯出到伺服器上的資料夾再用 SSH 打包傳回；列出表單裡留下的 webhook 網址 | 你的網站（REST；資料夾模式用 SSH） |
 | `sync_nodes.py` + `list_bindings.php` | 就地更新已建好的網站：只改有變的節點，沿用原本的 master；沒加 `--apply` 只預覽 | 你的網站（REST；綁定關係用 WP-CLI 讀） |
 | `data_upgrade.py` | 外掛更新後執行 Mosaic 的資料遷移 | 你的網站（REST） |
 | `scan_inline_tags.py` / `fix_inline_tags.py` | 找出並修正 1.0.11+ 會把 HTML 標籤印出來的文字 | 你的網站（REST） |
@@ -184,7 +184,7 @@ node type、node 屬性、樣式屬性、樣式狀態從外掛原始碼抽出（
 | `data/theme-zip-verification.csv` | 22 | Mosaic 自己的佈景 ZIP 匯出再匯入並比對 |
 | `data/conversion-batch.csv` | 19 | 一個網站的每個 Elementor 頁面都轉換、建置並檢查 |
 
-- 自我測試：`python tools/test_mosaic.py`，67 項離線測試（查詢、中文用語、建頁產出的結構與拒收規則、對外的建頁介面、本 repo 的數字與隱私）。
+- 自我測試：`python tools/test_mosaic.py`，75 項離線測試（查詢、中文用語、建頁產出的結構與拒收規則、對外的建頁介面、本 repo 的數字與隱私）。
 - evals：16 題 Mosaic 1.0.10 到 1.0.12 的行為題；有 skill 16/16，沒有 skill 0/16。結果見 [evals/RESULTS.md](evals/RESULTS.md)。
 - `SKILL.md`、這幾份 README 和徽章上的數字，都由 `tools/check_numbers.py` 對照資料核對。細節見 [verification-record.md](references/verification-record.md)。
 

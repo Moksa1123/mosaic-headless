@@ -680,15 +680,19 @@ class SyncNodesPlan(unittest.TestCase):
 
 
 class StaticExportOffline(unittest.TestCase):
-    """static_export.py against a fake milestone server: only ZIPs, nothing deployed."""
+    """static_export.py against a fake milestone server: ZIP and folder targets, the
+    folder guard, the saved-settings round trip and the webhook scan. Nothing is sent."""
 
     MS = [{"id": m} for m in ("staticExportCheckServer", "staticExportFindPages",
                               "staticExportRenderPages", "staticExportCollectFiles",
                               "deploy-zip-zip", "download")]
+    MS_FOLDER = [{"id": m} for m in ("staticExportCheckServer", "staticExportFindPages",
+                                     "staticExportRenderPages", "staticExportCollectFiles",
+                                     "deploy-folder-compare", "deploy-folder-copy")]
 
-    def run_fake(self, start, archive=b"", fail_at=None):
-        import contextlib, io, tempfile, static_export
-        calls = []
+    def run_fake(self, start, archive=b"", fail_at=None, folder=None, slow=None, minutes=1):
+        import tempfile, static_export
+        calls, log = [], []
 
         class Fake:
             def __init__(self, cfg):
@@ -702,27 +706,46 @@ class StaticExportOffline(unittest.TestCase):
                     return {"type": "Cancel"}, {}
                 if fields["milestoneID"] == fail_at:
                     return {"type": "batchError", "messages": ["boom"]}, {}
+                if fields["milestoneID"] == slow:
+                    return {"isCompleted": False}, {}
                 if fields["milestoneID"] == "download":
                     piece = archive[fields["offset"]:fields["offset"] + 100]
                     return {"isCompleted": not piece}, ({"download": piece} if piece else {})
                 return {"isCompleted": True}, {}
 
+        store = {"data": {"destination": "zip", "baseUrl": ""}, "writes": []}
+
+        class FakeSettings:
+            def __init__(self, cfg):
+                pass
+
+            def read(self):
+                return {"ID": static_export.SETTINGS_ID, "revision": "r", "data": store["data"]}, {}
+
+            def write(self, data):
+                store["writes"].append((len(calls), data))
+                store["data"] = data
+                return self.read()[0]
+
         cfg = {"base": "https://site.example", "cookie": "c", "nonce": "n", "version": "1.0.15"}
-        old = static_export.theme_zip.Flow
-        static_export.theme_zip.Flow = Fake
+        old = static_export.theme_zip.Flow, static_export.Settings
+        static_export.theme_zip.Flow, static_export.Settings = Fake, FakeSettings
         out = os.path.join(tempfile.mkdtemp(), "s.zip")
         try:
-            with contextlib.redirect_stdout(io.StringIO()):
-                code = static_export.export(cfg, "t", out, 1)
+            code = static_export.export(cfg, "t", None if folder else out, minutes,
+                                        folder=folder, log=log.append)
+            if code == 0 and not folder:
+                code = static_export.check(out, cfg["base"], log=log.append)
         finally:
-            static_export.theme_zip.Flow = old
+            static_export.theme_zip.Flow, static_export.Settings = old
+        self.store = store
         return code, calls, out
 
-    def zip_bytes(self, html):
+    def zip_bytes(self, html, name="index.html"):
         import io, zipfile
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("index.html", html)
+            z.writestr(name, html)
         return buf.getvalue()
 
     def test_refused(self):
@@ -755,6 +778,124 @@ class StaticExportOffline(unittest.TestCase):
         code, _, _ = self.run_fake({"type": "Start", "ID": "p", "milestones": self.MS,
                                     "destination": "zip"}, fail_at="staticExportRenderPages")
         self.assertEqual(code, 1)
+
+    def test_timeout_cancels_instead_of_waiting(self):
+        code, calls, _ = self.run_fake({"type": "Start", "ID": "p", "milestones": self.MS,
+                                        "destination": "zip"}, slow="staticExportRenderPages",
+                                       minutes=0.0005)
+        self.assertEqual(code, 1)
+        self.assertEqual(calls[-1].get("isCancel"), "1")
+
+    def test_folder_sets_runs_and_puts_settings_back(self):
+        folder = "/home/app/private_html/static-1201"
+        code, calls, _ = self.run_fake({"type": "Start", "ID": "p", "milestones": self.MS_FOLDER,
+                                        "destination": "folder"}, folder=folder)
+        self.assertEqual(code, 0)
+        (n1, set_to), (n2, back) = self.store["writes"]
+        self.assertEqual((set_to["destination"], set_to["folderOptions"]["path"]), ("folder", folder))
+        self.assertEqual(back, {"destination": "zip", "baseUrl": ""})
+        self.assertEqual((n1, n2), (0, 1))          # before the start, right after it
+        self.assertFalse(any(c.get("milestoneID") == "download" for c in calls))
+
+    def test_folder_put_back_when_refused(self):
+        code, _, _ = self.run_fake({"type": "StaticExportRefused", "message": "can't write"},
+                                   folder="/home/app/private_html/x")
+        self.assertEqual(code, 2)
+        self.assertEqual(self.store["data"], {"destination": "zip", "baseUrl": ""})
+
+    def test_folder_in_web_root_refused_before_anything(self):
+        import static_export
+        for bad in ("/home/app/public_html/static", "relative/static", "/var/www/html/x",
+                    "/home/app/private_html/../public_html"):
+            self.assertIsNotNone(static_export.folder_problem(bad), bad)
+        self.assertIsNone(static_export.folder_problem("/home/app/private_html/static-1201"))
+        self.assertIsNotNone(static_export.folder_problem("/srv/site/static", webroot="/srv/site"))
+        code, calls, _ = self.run_fake({"type": "Start"}, folder="/home/app/public_html/static")
+        self.assertEqual((code, calls, self.store["writes"]), (2, [], []))
+
+    def form_page(self, url):
+        import html, json
+        conf = {"staticActions": [{"handler": "webhook", "settings": {"url": url, "method": "POST"}}]}
+        enc = html.escape(json.dumps(conf), quote=True)
+        return ('<html><body class="home"><form data-is-static-export="true" '
+                'data-mosaic-form-config="%s"></form>'
+                '<form action="https://hooks.zapier.com/x"></form></body></html>' % enc)
+
+    def test_webhook_warn_strip_replace(self):
+        import tempfile, static_export, zipfile
+        page = self.form_page("https://n8n.example.com/webhook/abc")
+        for mode, url in (("warn", None), ("strip", None), ("replace", "https://forms.example.org/in")):
+            path = os.path.join(tempfile.mkdtemp(), "s.zip")
+            open(path, "wb").write(self.zip_bytes(page))
+            log = []
+            self.assertEqual(static_export.check(path, forms=mode, form_url=url, log=log.append), 0)
+            text = "\n".join(log)
+            self.assertIn("n8n.example.com/webhook/abc", text)
+            self.assertIn("hooks.zapier.com/x", text)
+            got = zipfile.ZipFile(path).read("index.html").decode()
+            if mode == "warn":
+                self.assertEqual(got, page)
+            elif mode == "strip":
+                self.assertNotIn("n8n.example.com", got)
+                self.assertNotIn("staticActions", got)
+                self.assertNotIn("zapier", got)
+            else:
+                self.assertNotIn("n8n.example.com", got)
+                self.assertIn("forms.example.org", got)
+            again = []
+            static_export.check(path, log=again.append)
+            again = "\n".join(again)
+            if mode == "strip":
+                self.assertIn("no webhook or form-service URL found", again)
+            elif mode == "replace":     # the new URL is still where the form posts: listed, by design
+                self.assertNotIn("n8n.example.com", again)
+                self.assertIn("forms.example.org/in", again)
+
+    def test_webhook_hits_hosts_not_slugs(self):
+        import tempfile, static_export
+        page = ('<body class="home"><a href="https://blog.example.com/n8n-setup-guide/">a</a>'
+                '<script>fetch("https:\\/\\/n8n.example.net\\/webhook\\/x")</script>'
+                '<a href="https://api.example.com/webhook/y">b</a></body>')
+        path = os.path.join(tempfile.mkdtemp(), "s.zip")
+        with open(path, "wb") as f:
+            f.write(self.zip_bytes(page))
+        log = []
+        static_export.check(path, log=log.append)
+        text = "\n".join(log)
+        self.assertNotIn("n8n-setup-guide", text)
+        self.assertIn("n8n.example.net/webhook/x", text)
+        self.assertIn("api.example.com/webhook/y", text)
+
+    def test_redirect_action_is_not_a_send(self):
+        import html, json, tempfile, static_export, zipfile
+        conf = {"staticActions": [{"handler": "redirect", "settings": {"url": "https://example.org/thanks"}}]}
+        page = '<form data-mosaic-form-config="%s"></form>' % html.escape(json.dumps(conf), quote=True)
+        path = os.path.join(tempfile.mkdtemp(), "s.zip")
+        with open(path, "wb") as f:
+            f.write(self.zip_bytes(page))
+        log = []
+        static_export.check(path, forms="strip", log=log.append)
+        self.assertIn("no webhook or form-service URL found", "\n".join(log))
+        self.assertEqual(zipfile.ZipFile(path).read("index.html").decode(), page)
+
+    def test_scan_tgz_and_folder(self):
+        import io, tarfile, tempfile, static_export
+        page = self.form_page("https://hooks.example.net/catch").encode()
+        d = tempfile.mkdtemp()
+        tgz = os.path.join(d, "s.tgz")
+        with tarfile.open(tgz, "w:gz") as t:
+            info = tarfile.TarInfo("static-1201/index.html")
+            info.size = len(page)
+            t.addfile(info, io.BytesIO(page))
+        self.assertEqual(static_export.check(tgz, forms="strip", log=lambda *_: None), 0)
+        with tarfile.open(tgz) as t:
+            self.assertNotIn(b"hooks.example.net", t.extractfile("static-1201/index.html").read())
+        folder = os.path.join(d, "site")
+        os.makedirs(folder)
+        open(os.path.join(folder, "index.html"), "wb").write(page)
+        log = []
+        static_export.check(folder, log=log.append)
+        self.assertIn("hooks.example.net/catch", "\n".join(log))
 
 
 class DirectoryEdition(unittest.TestCase):

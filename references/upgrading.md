@@ -571,9 +571,24 @@ site: 90 published pages gave 585 files, 115 of them HTML (posts and archives in
 19.7 MB zipped, in about 2.5 minutes, page rendering 120 s of it. The pages carry no
 absolute site URL and no `wp-json`; forms on them get `data-is-static-export="true"` and,
 in the browser, messages for a form that cannot be sent from the copy. Nothing was left
-in uploads afterwards. The Cloudflare and folder targets were not run.
-`tools/static_export.py` drives this flow for a backup ZIP (and refuses any other
-destination before a milestone runs).
+in uploads afterwards. The Cloudflare target was not run.
+
+**Folder target** (`deploy-folder-compare`, `deploy-folder-copy`; run on the test site
+2026-12-01 with `static_export.py --folder`): same four engine milestones, then a
+comparison against `.mosaic-export.php` (the record of what the last export wrote,
+behind a PHP exit header) and a copy in 50-file batches. 90 pages: 585 files, 115 HTML,
+30 MB on disk, 19.4 MB as .tgz, 2.3 minutes (rendering 125 s); nothing written outside
+the folder. The path is read from the run's own copy of the settings in its lock row,
+so the saved destination can be put back right after the start. Mosaic refuses only
+WordPress's own folders (its root, wp-admin, wp-includes, plugins, themes, wp-content,
+uploads): a folder inside the web root is accepted and would be public. The settings
+row (`b7c2e4a1-...` in mosaic_settings, `data` `{}` until saved) is written on the
+first save. On a production site with 555 MB of uploads the ZIP's `download` step
+timed out; the folder target took about 35 minutes (rendering about 25) for 1,627
+HTML pages, 2,237 files, 247 MB. A form whose action is a webhook keeps that
+action's URL in `data-mosaic-form-config` on every page it appears on.
+`tools/static_export.py` drives this flow for a backup: a ZIP, or (since v1.48.0) a
+folder on the server that it packs and fetches; it never selects Cloudflare.
 
 **Form changes that reach existing sites:**
 - Webhook actions gained "Send all form fields" (`sendAllFields`). It is **on unless
