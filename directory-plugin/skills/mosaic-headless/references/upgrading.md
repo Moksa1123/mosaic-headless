@@ -574,6 +574,8 @@ site: 90 published pages gave 585 files, 115 of them HTML (posts and archives in
 absolute site URL and no `wp-json`; forms on them get `data-is-static-export="true"` and,
 in the browser, messages for a form that cannot be sent from the copy. Nothing was left
 in uploads afterwards. The Cloudflare and folder targets were not run.
+`tools/static_export.py` drives this flow for a backup ZIP (and refuses any other
+destination before a milestone runs).
 
 **Form changes that reach existing sites:**
 - Webhook actions gained "Send all form fields" (`sendAllFields`). It is **on unless
