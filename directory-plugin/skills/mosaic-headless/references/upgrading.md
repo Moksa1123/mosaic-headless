@@ -530,3 +530,73 @@ PHP is unchanged from 1.0.12, so this is the theme's size, not 1.0.14. For a the
 large use `theme_export.php` / `theme_import.php`.
 
 Not measured: the 503 (it needs the database to go away); the editor-only features.
+
+## 1.0.14 → 1.0.15
+
+Read from the Pro package (dated 2026-11-30), diffed against 1.0.14, and installed on the
+live test site on 2026-12-01.
+
+**No data migration.** `defines.php`: `version 1.0.15`, `dataVersion 1.0.12`. Minimums
+unchanged (PHP 8.2, WordPress 6.9). No new table; the static export keeps its settings as
+one more row type (`staticExportSettings`) in `mosaic_settings`, written only when they are
+saved - an unsaved site exports with the defaults.
+
+**Re-extracted:** ten of the eleven source tables came out byte for byte the same (node
+types, properties, placement, default children, style properties and states,
+interactions, dynamic variables). `pluggables.csv` gained six rows:
+
+| registry | new ids |
+|---|---|
+| FormActions | `formspark`, `formspree`, `make` |
+| DeployTargets (Pro) | `cloudflare`, `folder`, `zip` |
+
+`extract_pluggables.py` now reads `Mosaic/Plugins/Pro/<Registry>/` as that registry and
+skips the deploy milestones a target registers with the same `setID` call.
+
+**REST: 115 → 120 routes** (captured live, admin, from the site's own index; the variant
+catalogue, condition subjects and table columns did not change):
+
+| route | methods |
+|---|---|
+| `/theme/<themeID>/staticExport` | POST - the milestone flow below |
+| `/staticExportSettingsEditorInstance` | GET |
+| `/staticExportSettingsEditorInstance/check`, `/checkout`, `/commit` | POST - the usual editor-instance trio |
+
+**Static export (Pro).** `Mosaic/StaticExport` renders the site into static files and
+hands them to a deploy target: `zip` (the default), `folder` (on the server) or
+`cloudflare`. It refuses to start with Plain permalinks, with a non-Mosaic active theme,
+or while another run holds the lock. The flow is the theme export's protocol: start with
+`{themeID, mode: "build"}`, then drive `staticExportCheckServer`, `staticExportFindPages`,
+`staticExportRenderPages`, `staticExportCollectFiles`, `deploy-zip-zip` and `download`
+(the same download milestone as the theme ZIP, `offset` included). Measured on the test
+site: 90 published pages gave 585 files, 115 of them HTML (posts and archives included),
+19.7 MB zipped, in about 2.5 minutes, page rendering 120 s of it. The pages carry no
+absolute site URL and no `wp-json`; forms on them get `data-is-static-export="true"` and,
+in the browser, messages for a form that cannot be sent from the copy. Nothing was left
+in uploads afterwards. The Cloudflare and folder targets were not run.
+
+**Form changes that reach existing sites:**
+- Webhook actions gained "Send all form fields" (`sendAllFields`). It is **on unless
+  the setting says `'0'`**, which includes every webhook saved before 1.0.15, so an
+  existing webhook now posts every field, not only the mapped ones.
+- A non-GET webhook can also be sent from the browser on a static copy.
+- The field schema carries `authoredRawName` (the `name` attribute as written, `[]`
+  kept); the form name is now escaped on output (it may come from submitted fields).
+
+**Dynamic text:** the templating lexer tested `!empty($string)` and now tests
+`!== ''`, so a literal or computed `"0"` is kept instead of dropped.
+
+**Other PHP:** theme export / import milestones return their error text in the reply's
+`messages` instead of an admin notification (`theme_zip.py` already reads both);
+Mosaic's test mode needs the WordPress theme folder of the previewed theme to exist;
+`TurnstileVerifier` moved under the Turnstile element. Nothing changed in the node
+writers, the editor commit, templates or WooCommerce.
+
+**On the live site:** installed as the application user with `wp plugin install <zip>
+--force` (the files came out 755/644; set back to 775/664 as before). Every table's row
+count and checksum, the override health and the roots (239, no duplicates) were the same
+before and after; the same 90 pages answered as before (88 × 200, 301, 302), no page's
+size moved more than 1.30%. The WP-CLI JSON export was identical apart from its version
+stamp and `theme_import.php` + `theme_zip_compare.php` passed 22 of 22 (copy deleted).
+Not re-run on 1.0.15: `sync_nodes.py` on a throwaway site (the commit path is unchanged),
+the sweeps and the browser passes.

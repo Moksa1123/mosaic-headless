@@ -1060,6 +1060,20 @@
   },
   {
    "registry": "FormActions",
+   "id": "formspark",
+   "label": "",
+   "namespace": "Mosaic\\Plugins\\FormActions\\Formspark",
+   "file": "Mosaic/Plugins/FormActions/Formspark/FormActionFormsparkAbstract.php"
+  },
+  {
+   "registry": "FormActions",
+   "id": "formspree",
+   "label": "",
+   "namespace": "Mosaic\\Plugins\\FormActions\\Formspree",
+   "file": "Mosaic/Plugins/FormActions/Formspree/FormActionFormspreeAbstract.php"
+  },
+  {
+   "registry": "FormActions",
    "id": "kit",
    "label": "",
    "namespace": "Mosaic\\Plugins\\FormActions\\Kit",
@@ -1078,6 +1092,13 @@
    "label": "",
    "namespace": "Mosaic\\Plugins\\FormActions\\MailerLite",
    "file": "Mosaic/Plugins/FormActions/MailerLite/FormActionMailerLiteAbstract.php"
+  },
+  {
+   "registry": "FormActions",
+   "id": "make",
+   "label": "",
+   "namespace": "Mosaic\\Plugins\\FormActions\\Make",
+   "file": "Mosaic/Plugins/FormActions/Make/FormActionMakeAbstract.php"
   },
   {
    "registry": "FormActions",
@@ -2142,6 +2163,27 @@
    "label": "",
    "namespace": "",
    "file": "Mosaic/Plugins/Paths/PathTaxonomiesSingle.php"
+  },
+  {
+   "registry": "DeployTargets",
+   "id": "cloudflare",
+   "label": "",
+   "namespace": "Mosaic\\Plugins\\Pro\\DeployTargets\\Cloudflare",
+   "file": "Mosaic/Plugins/Pro/DeployTargets/Cloudflare/DeployTargetCloudflare.php"
+  },
+  {
+   "registry": "DeployTargets",
+   "id": "folder",
+   "label": "",
+   "namespace": "Mosaic\\Plugins\\Pro\\DeployTargets\\Folder",
+   "file": "Mosaic/Plugins/Pro/DeployTargets/Folder/DeployTargetFolder.php"
+  },
+  {
+   "registry": "DeployTargets",
+   "id": "zip",
+   "label": "",
+   "namespace": "Mosaic\\Plugins\\Pro\\DeployTargets\\Zip",
+   "file": "Mosaic/Plugins/Pro/DeployTargets/Zip/DeployTargetZip.php"
   }
  ]
 }

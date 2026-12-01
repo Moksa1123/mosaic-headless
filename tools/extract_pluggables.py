@@ -19,6 +19,8 @@ import sys
 
 RE_SET_ID = re.compile(r"->setID\(\s*'([^']+)'\s*\)")
 RE_LABEL = re.compile(r"->setLabel\(\s*(?:esc_html__|__)\(\s*'([^']*)'")
+# 1.0.15: a deploy target registers its steps with setID too, inside createMilestone(...)
+RE_MILESTONE = re.compile(r"createMilestone\(\s*function\s*\(\s*DeployMilestoneWriter")
 RE_NAMESPACE = re.compile(r"^namespace\s+([^;]+);", re.M)
 
 
@@ -41,9 +43,13 @@ def extract(plugin_root, out_dir):
             relpath = os.path.relpath(path, plugin_root).replace(os.sep, "/")
             parts = relpath.split("/")
             registry = parts[2] if len(parts) > 2 else ""
+            if registry == "Pro" and len(parts) > 3:
+                registry = parts[3]   # Mosaic/Plugins/Pro/DeployTargets/... (1.0.15)
             src = read(path)
             ns = RE_NAMESPACE.search(src)
             for m in RE_SET_ID.finditer(src):
+                if RE_MILESTONE.search(src[max(0, m.start() - 200) : m.start()]):
+                    continue
                 # the nearest setLabel after this setID belongs to the same writer chain
                 tail = src[m.end() : m.end() + 600]
                 nxt = RE_SET_ID.search(tail)

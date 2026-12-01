@@ -206,6 +206,30 @@
    "raw_route": "/mosaic/v(?P<mosaicVersion>(\\d+\\.)?(\\d+\\.)*(\\d+))/settingsEditorInstance/commit"
   },
   {
+   "route": "/mosaic/v<version>/staticExportSettingsEditorInstance",
+   "methods": "GET",
+   "args": "",
+   "raw_route": "/mosaic/v(?P<mosaicVersion>(\\d+\\.)?(\\d+\\.)*(\\d+))/staticExportSettingsEditorInstance"
+  },
+  {
+   "route": "/mosaic/v<version>/staticExportSettingsEditorInstance/check",
+   "methods": "POST",
+   "args": "syncCheckEnvelopes",
+   "raw_route": "/mosaic/v(?P<mosaicVersion>(\\d+\\.)?(\\d+\\.)*(\\d+))/staticExportSettingsEditorInstance/check"
+  },
+  {
+   "route": "/mosaic/v<version>/staticExportSettingsEditorInstance/checkout",
+   "methods": "POST",
+   "args": "syncCheckEnvelopes",
+   "raw_route": "/mosaic/v(?P<mosaicVersion>(\\d+\\.)?(\\d+\\.)*(\\d+))/staticExportSettingsEditorInstance/checkout"
+  },
+  {
+   "route": "/mosaic/v<version>/staticExportSettingsEditorInstance/commit",
+   "methods": "POST",
+   "args": "revisionEnvelopes|syncCheckEnvelopes",
+   "raw_route": "/mosaic/v(?P<mosaicVersion>(\\d+\\.)?(\\d+\\.)*(\\d+))/staticExportSettingsEditorInstance/commit"
+  },
+  {
    "route": "/mosaic/v<version>/submissions/(?P<submission_id>\\d+)/uploads",
    "methods": "GET",
    "args": "index|name|submission_id",
@@ -510,6 +534,12 @@
    "methods": "GET",
    "args": "themeID",
    "raw_route": "/mosaic/v(?P<mosaicVersion>(\\d+\\.)?(\\d+\\.)*(\\d+))/theme/(?P<themeID>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/revisionRecord"
+  },
+  {
+   "route": "/mosaic/v<version>/theme/<themeID>/staticExport",
+   "methods": "POST",
+   "args": "isCancel|milestoneID|mode|themeID",
+   "raw_route": "/mosaic/v(?P<mosaicVersion>(\\d+\\.)?(\\d+\\.)*(\\d+))/theme/(?P<themeID>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/staticExport"
   },
   {
    "route": "/mosaic/v<version>/theme/<themeID>/styleGuideDocumentInstance/<styleGuideID>",
