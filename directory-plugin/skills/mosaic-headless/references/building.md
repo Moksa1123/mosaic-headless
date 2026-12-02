@@ -36,6 +36,20 @@ tokens and element-class typography rather than per-node values:
 `{"token": "--brand"}` anywhere in a style resolves to the `{"var": "<uuid>"}`
 reference the compiler wants.
 
+**Which collection a variable lands in.** Each variable goes to the collection whose
+`variableTypes` lists its `type` (a collection without `variableTypes`, the one
+`heal()` makes, takes any type), and its value to that collection's first mode in
+every one of its skins. A theme from Mosaic's shipped data has nine collections, and
+`lengthPercentage` is taken by five of them (Typography, Spacing, Size, Position,
+Border radius): pick one with `"collection": "Spacing"` (the name) or
+`"group": "spacing"` (one of its `propertyGroups`), else the first is used and the
+build says which. `"modes": {"Dark": "rgb(17,17,17)"}` sets other modes by name;
+a mode left out inherits the first mode's value. After the commit the variables are
+read back, and a colour that did not arrive stops the build (`heal()` would have
+served it as `#FFF`). Before v1.49.0 the collection, mode and skin were each the
+first of their own list, which on a multi-collection theme paired Color with another
+collection's mode and turned every colour token white.
+
 **Two brands in one theme need namespaced tokens and no variants at all.**
 Collection variables and variants are both theme-global: two specs that each
 declare `--ink` produce one `:root` with duplicate declarations, and two specs that

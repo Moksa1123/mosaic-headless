@@ -509,6 +509,116 @@ def ordering_for(index):
     return "a" + (alphabet[index] if index < len(alphabet) else alphabet[-1] + alphabet[index % len(alphabet)])
 
 
+def _published(rows):
+    """Live rows in Mosaic's own order (`ordering`), which is what
+    getPublishedCollectionModes()[0] - "the first mode" - is taken from."""
+    live = [r for r in rows or [] if r.get("status", "publish") == "publish"]
+    return sorted(live, key=lambda r: (str(r.get("ordering") or ""), r.get("ID") or ""))
+
+
+def variable_home(doc, custom_property, value):
+    """(collection ID, its modes, its skins) for one theme variable.
+
+    Collections, modes and skins are three flat lists on the document, and their
+    order does not line up: a mode or skin belongs to the collection its
+    `parentID` names. Taking `[0]` of each list - what this used to do - paired the
+    Color collection with Image & gradient's mode on a nine-collection theme
+    (Mosaic's shipped data), and heal() then filled the Color mode it could not
+    find with the type's default: every colour token came out `#FFF`, with every
+    server-side check passing.
+
+    The collection is the one whose `variableTypes` lists the variable's type; a
+    collection without `variableTypes` (the one heal() creates) takes any type.
+    Several candidates (lengthPercentage is in Typography, Spacing, Size, Position
+    and Border radius) are narrowed by the spec's `collection` (its name) or `group`
+    (one of its `propertyGroups`), else the first in Mosaic's order is used and
+    named, so the choice is visible."""
+    vtype = value.get("type", "color")
+    cols = _published(doc.get("collection"))
+    if not cols:
+        sys.exit("theme.variables needs a healed collection/mode/skin")
+    want = value.get("collection")
+    if want:
+        cand = [c for c in cols if (c.get("data") or {}).get("name") == want]
+        if not cand:
+            sys.exit("%s: no collection named %r (have: %s)" % (
+                custom_property, want, ", ".join((c.get("data") or {}).get("name", "?") for c in cols)))
+    else:
+        typed = [c for c in cols if vtype in ((c.get("data") or {}).get("variableTypes") or [])]
+        cand = typed or [c for c in cols if not (c.get("data") or {}).get("variableTypes")]
+        if not cand:
+            sys.exit("%s: no collection takes variables of type %r" % (custom_property, vtype))
+        group = value.get("group")
+        if group and len(cand) > 1:
+            cand = [c for c in cand if group in ((c.get("data") or {}).get("propertyGroups") or [])] or cand
+        if len(cand) > 1:
+            print("  %s (%s): %d collections take this type, using %r - set \"collection\" to choose"
+                  % (custom_property, vtype, len(cand), (cand[0].get("data") or {}).get("name")))
+    cid = cand[0]["ID"]
+    modes = [m for m in _published(doc.get("collectionMode")) if m.get("parentID") == cid]
+    skins = [s for s in _published(doc.get("collectionSkin")) if s.get("parentID") == cid]
+    if not (modes and skins):
+        sys.exit("%s: collection %r has no published mode or skin"
+                 % (custom_property, (cand[0].get("data") or {}).get("name")))
+    return cid, modes, skins
+
+
+def skins_data(custom_property, value, modes, skins):
+    """`{skin: {mode: {value}}}` for every skin of the collection: heal() fills each
+    skin on its own, and a skin without a first-mode value gets the type's default.
+    The value goes to the first mode (the others inherit it on heal); `modes`
+    ({mode name: value}) sets other modes, e.g. Dark."""
+    per_mode = {modes[0]["ID"]: {"value": value["value"]}}
+    by_name = {(m.get("data") or {}).get("name"): m["ID"] for m in modes}
+    for name, v in (value.get("modes") or {}).items():
+        if name not in by_name:
+            sys.exit("%s: no mode named %r in its collection (have: %s)"
+                     % (custom_property, name, ", ".join(n for n in by_name if n)))
+        per_mode[by_name[name]] = {"value": v}
+    return {s["ID"]: dict(per_mode) for s in skins}
+
+
+def variable_problems(spec, doc):
+    """After the theme commit, read the variables back: each skin's first-mode value
+    must be the spec's. heal() replaces a value it can't place with the type's
+    default, so a wrong pairing is only visible here (or in the browser). Returns
+    (hard, soft): a colour that didn't arrive is hard - the page renders white."""
+    variables = (spec.get("theme") or {}).get("variables") or {}
+    rows = {r["ID"]: r for r in doc.get("collectionVariable") or []}
+    hard, soft = [], []
+    norm = lambda v: re.sub(r"\s+", "", str(v)).lower()  # noqa: E731
+    for cp, value in variables.items():
+        vid = (spec.get("_varIDs") or {}).get(cp) or str(uuid.uuid5(VAR_NAMESPACE, cp))
+        row = rows.get(vid)
+        if not row:
+            hard.append("%s: no variable row %s after the commit" % (cp, vid[:8]))
+            continue
+        cid = row.get("parentID")
+        modes = [m for m in _published(doc.get("collectionMode")) if m.get("parentID") == cid]
+        skins = [s for s in _published(doc.get("collectionSkin")) if s.get("parentID") == cid]
+        data = (row.get("data") or {}).get("skinsData") or {}
+        for s in skins:
+            got = (((data.get(s["ID"]) or {}).get(modes[0]["ID"] if modes else "") or {}).get("value"))
+            if norm(got) != norm(value["value"]):
+                msg = "%s: skin %s stores %r, spec says %r" % (
+                    cp, (s.get("data") or {}).get("name") or s["ID"][:8], got, value["value"])
+                (hard if value.get("type", "color") == "color" else soft).append(msg)
+    return hard, soft
+
+
+def report_variables(spec, doc):
+    """Print the read-back and stop the build on a colour that did not arrive."""
+    if not (spec.get("theme") or {}).get("variables"):
+        return
+    hard, soft = variable_problems(spec, doc)
+    for m in soft:
+        print("  variable read-back differs (may be Mosaic's own normalising): " + m)
+    if hard:
+        sys.exit("theme variables did not arrive - the page would render them as the default:\n  "
+                 + "\n  ".join(hard))
+    print("  theme variables read back: %d ok" % len(spec["theme"]["variables"]))
+
+
 def theme_records(spec, doc, surface):
     """Turn the spec's `theme` block into collectionVariable + variant records.
 
@@ -522,11 +632,6 @@ def theme_records(spec, doc, surface):
 
     variables = theme.get("variables") or {}
     if variables:
-        collection = (doc.get("collection") or [{}])[0].get("ID")
-        mode = (doc.get("collectionMode") or [{}])[0].get("ID")
-        skin = (doc.get("collectionSkin") or [{}])[0].get("ID")
-        if not (collection and mode and skin):
-            sys.exit("theme.variables needs a healed collection/mode/skin")
         recs = []
         # The ID is DERIVED from the token name, not minted.
         #
@@ -549,13 +654,15 @@ def theme_records(spec, doc, surface):
         for custom_property, value in variables.items():
             vid = str(uuid.uuid5(VAR_NAMESPACE, custom_property))
             spec.setdefault("_varIDs", {})[custom_property] = vid
+            vtype = value.get("type", "color")
+            collection, modes, skins = variable_home(doc, custom_property, value)
             recs.append({"newRevisionRecord": {
                 "ID": vid, "parentType": "collection", "parentID": collection,
                 "ordering": "a0", "status": "publish", "revision": "", "version": "",
                 "data": {"name": custom_property.lstrip("-"),
-                         "type": value.get("type", "color"),
+                         "type": vtype,
                          "customProperty": custom_property,
-                         "skinsData": {skin: {mode: {"value": value["value"]}}}}},
+                         "skinsData": skins_data(custom_property, value, modes, skins)}},
                 "originalRevisionRecord": None})
         # Reap strays from before the ID became derivable. Anything on this
         # collection that claims a custom property we manage, under an ID we did not
@@ -655,6 +762,9 @@ def build(client, cfg, spec, force):
     err = exceptions_of(resp)
     if err:
         sys.exit("node commit failed: %s" % err)
+    if extra.get("collectionVariable"):
+        report_variables(spec, unwrap(client.get("masterDocumentInstance/%s" % master_id),
+                                      "masterDocumentInstance"))
 
     bind_template(client, cfg, master_id, spec["page_id"])
     print("master=%s  nodes=%d  page_id=%s" % (master_id, len(records), spec["page_id"]))
