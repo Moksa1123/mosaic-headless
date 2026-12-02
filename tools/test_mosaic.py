@@ -965,6 +965,29 @@ class ThemeVariableHome(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 self.records(bad)
 
+    def test_existing_variable_stays_in_its_collection(self):
+        """Changing a live variable's parentID is a fatal in heal() (500), and
+        delete-then-recreate detaches every style citing it - measured 2026-12-03.
+        A variable an older build put in Color keeps Color, value in Color's modes."""
+        import contextlib, io, uuid
+        import build_page
+        doc = self.doc()
+        vid = str(uuid.uuid5(build_page.VAR_NAMESPACE, "--pad"))
+        doc["collectionVariable"] = [{"ID": vid, "parentID": "c0", "status": "publish",
+                                      "data": {"customProperty": "--pad", "type": "lengthPercentage"}}]
+        spec = {"theme": {"variables": {
+            "--pad": {"type": "lengthPercentage", "value": "8px", "collection": "Spacing"},
+            "--gap": {"type": "lengthPercentage", "value": "4px", "collection": "Spacing"}}}}
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            recs = build_page.theme_records(spec, doc, None)["collectionVariable"]
+        by = {r["newRevisionRecord"]["data"]["customProperty"]: r["newRevisionRecord"] for r in recs}
+        self.assertEqual(by["--pad"]["parentID"], "c0")
+        self.assertEqual(by["--pad"]["data"]["skinsData"], {"s-c1": {"m-light": {"value": "8px"}},
+                                                           "s-c2": {"m-light": {"value": "8px"}}})
+        self.assertIn("stays in collection 'Color'", out.getvalue())
+        self.assertEqual(by["--gap"]["parentID"], "c1")          # a new one still goes by type
+        self.assertEqual(len(recs), 2)                           # nothing deleted
+
     def test_untyped_default_collection_takes_any_type(self):
         import build_page
         doc = {"collection": [{"ID": "c", "status": "publish", "ordering": "a0", "data": {"name": "Default collection"}}],
