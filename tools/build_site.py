@@ -44,6 +44,7 @@ from build_page import (refresh_node_ids,   # noqa: E402
     VAR_IDS,
     Surface,
     flatten,
+    report_variables,
     theme_records,
 )
 from fix_text_runs import extra_roots  # noqa: E402
@@ -113,6 +114,7 @@ def build_shell(client, cfg, site, surface):
     payload = theme_records(site, doc, surface)
     if payload:
         commit(client, instance, doc, payload, "theme")
+        report_variables(site, unwrap(client.get(instance), "masterDocumentInstance"))
     print("shell master=%s  theme=%s" % (master_id[:8], ", ".join(sorted(payload)) or "-"))
     return master_id, header_div["ID"], footer_div["ID"]
 

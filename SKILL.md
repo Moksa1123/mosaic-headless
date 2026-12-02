@@ -6,7 +6,7 @@ license: "MIT"
 user-invocable: true
 metadata:
   author: "moksa (https://moksaweb.com)"
-  version: "1.48.0"
+  version: "1.49.0"
   homepage: "https://github.com/Moksa1123/mosaic-headless"
 ---
 
@@ -134,7 +134,7 @@ fits, and say in the spec which native path was checked.
 | Task | Steps | Done when |
 |---|---|---|
 | **Build a page** | `mo.py skeleton`; `mo.py check <every type>`; `mo.py params` / `css` for every key; `build_page.py --spec page.json` | build exits 0, then the Verify rows for a page pass |
-| **Build a whole site** | `build_site.py --site site.json`; rebuild pages that share components **in the same run** | every page `OK`, no `STALE CACHE` line; `verify_navigation.py` exit 0 |
+| **Build a whole site** | `build_site.py --site site.json`; rebuild pages that share components **in the same run** | every page `OK`, no `STALE CACHE` line, `theme variables read back: N ok`; `verify_navigation.py` exit 0; with `theme.variables`, `verify_tokens.py` exit 0 |
 | **Change a built site** (a header line, a page's text or structure) | `wp eval-file tools/list_bindings.php <themeID>` → `sync_nodes.py --site --bindings` (dry run; it must list only what you changed - narrow it with `--attr <attrID>`) → `--apply`. Not `build_site.py`: it makes a new master, and building some pages splits the site | sync prints `verified` per document, exit 0; a rerun shows nothing to do |
 | **Change a style** | `mo.py css <property>` → style key; `mo.py states` for a state; tokens via `{"token": "--x"}` in a `theme` block, not per-node values | `verify_rwd.py` and `verify_browser.py` exit 0 |
 | **Responsive** | `_t` / `_m` keys only ([responsive.md](references/responsive.md)); a width copied from Elementor needs `maxWidth: "100%"` | `verify_rwd.py`, `audit_mobile.py --widths 390,768` exit 0 |

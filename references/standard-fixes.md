@@ -67,9 +67,10 @@ there).
 
 **Tokens from the master.** A template that styles with the master theme's tokens
 needs their ids before it is built: `build_page.theme_records()` loads them into
-`VAR_IDS`. It also writes the theme's collection variables again, so a site with a
-second mode (dark mode) must re-apply that mode's values afterwards
-([design-system.md](design-system.md), modes), and re-check them with
+`VAR_IDS`. It also writes the theme's collection variables again, and a mode the
+spec does not give (`"modes": {"Dark": ...}` on the variable, since v1.49.0) falls
+back to the first mode's value - so put a dark mode's values in the spec, or re-apply
+them afterwards ([design-system.md](design-system.md), modes), and re-check with
 `verify_tokens.py`.
 
 ## Before deleting a root or rebuilding a component

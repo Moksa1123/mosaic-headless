@@ -132,7 +132,13 @@ A theme that `heal()` creates from nothing gets one collection, one mode and one
 shipped data instead has nine collections - Color (with Light and Dark modes), Font
 family, Typography, Spacing, Size, Position, Border radius, Shadow, Image & gradient -
 so read `collection` / `collectionMode` / `collectionSkin` off the document rather
-than assuming either. The skin listed first is the one in use. A variable
+than assuming either. The three lists are flat and do not line up: a mode or skin
+belongs to the collection its `parentID` names, and the REST reply orders them by ID,
+not by collection. The skin listed first is the one in use. `heal()` walks every
+skin x mode of the variable's own collection and fills a missing value from the first
+mode (`getPublishedCollectionModes()[0]`, by `ordering`), else with the type's
+default - so a value written under another collection's mode is dropped and the
+token renders `#FFF`. A variable
 hangs off the collection, and its value is stored per **skin → mode**:
 
 ```json

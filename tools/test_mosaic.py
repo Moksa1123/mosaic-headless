@@ -898,6 +898,100 @@ class StaticExportOffline(unittest.TestCase):
         self.assertIn("hooks.example.net/catch", "\n".join(log))
 
 
+class ThemeVariableHome(unittest.TestCase):
+    """theme_records() pairs each variable with ITS collection's modes and skins.
+    The lists on the document are flat and their order does not line up (bug report
+    2026-12-02: a nine-collection theme got Color's skin with Image & gradient's mode,
+    and heal() turned every colour token into #FFF)."""
+
+    def doc(self):
+        def col(i, name, types, groups=()):
+            return {"ID": "c%d" % i, "status": "publish", "ordering": "a%d" % i,
+                    "data": {"name": name, "variableTypes": list(types), "propertyGroups": list(groups)}}
+        return {
+            "collection": [col(0, "Color", ["color"]), col(1, "Spacing", ["lengthPercentage"], ["spacing"]),
+                           col(2, "Size", ["lengthPercentage"], ["size"]),
+                           col(3, "Image & gradient", ["imageGradient"])],
+            # sorted by ID, as the REST reply is: [0] belongs to Image & gradient
+            "collectionMode": [
+                {"ID": "m-a", "parentID": "c3", "status": "publish", "ordering": "a0", "data": {"name": "Default"}},
+                {"ID": "m-dark", "parentID": "c0", "status": "publish", "ordering": "a1", "data": {"name": "Dark"}},
+                {"ID": "m-light", "parentID": "c0", "status": "publish", "ordering": "a0", "data": {"name": "Light"}},
+                {"ID": "m-sp", "parentID": "c1", "status": "publish", "ordering": "a0", "data": {"name": "Default"}},
+                {"ID": "m-sz", "parentID": "c2", "status": "publish", "ordering": "a0", "data": {"name": "Default"}},
+                {"ID": "m-old", "parentID": "c0", "status": "delete", "ordering": "0", "data": {"name": "Old"}}],
+            "collectionSkin": [
+                {"ID": "s-a", "parentID": "c3", "status": "publish", "ordering": "a0"},
+                {"ID": "s-c1", "parentID": "c0", "status": "publish", "ordering": "a0", "data": {"name": "Main"}},
+                {"ID": "s-c2", "parentID": "c0", "status": "publish", "ordering": "a1", "data": {"name": "Alt"}},
+                {"ID": "s-sp", "parentID": "c1", "status": "publish", "ordering": "a0"},
+                {"ID": "s-sz", "parentID": "c2", "status": "publish", "ordering": "a0"}],
+            "collectionVariable": [],
+        }
+
+    def records(self, variables):
+        import contextlib, io
+        import build_page
+        spec = {"theme": {"variables": variables}}
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            recs = build_page.theme_records(spec, self.doc(), None)["collectionVariable"]
+        self.out = out.getvalue()
+        return {r["newRevisionRecord"]["data"]["customProperty"]: r["newRevisionRecord"] for r in recs}, spec
+
+    def test_misaligned_lists_pair_colour_with_its_own_mode_and_every_skin(self):
+        recs, _ = self.records({"--c-ink": {"type": "color", "value": "rgb(26,26,26)"}})
+        r = recs["--c-ink"]
+        self.assertEqual(r["parentID"], "c0")
+        self.assertEqual(r["data"]["skinsData"], {"s-c1": {"m-light": {"value": "rgb(26,26,26)"}},
+                                                  "s-c2": {"m-light": {"value": "rgb(26,26,26)"}}})
+
+    def test_mode_by_name_and_collection_by_name_or_group(self):
+        recs, _ = self.records({
+            "--c-bg": {"type": "color", "value": "#fff", "modes": {"Dark": "#111"}},
+            "--gap": {"type": "lengthPercentage", "value": "16px", "group": "size"},
+            "--pad": {"type": "lengthPercentage", "value": "8px", "collection": "Spacing"},
+            "--w": {"type": "lengthPercentage", "value": "40px"}})
+        self.assertEqual(recs["--c-bg"]["data"]["skinsData"]["s-c1"],
+                         {"m-light": {"value": "#fff"}, "m-dark": {"value": "#111"}})
+        self.assertEqual(recs["--gap"]["parentID"], "c2")
+        self.assertEqual(recs["--pad"]["parentID"], "c1")
+        self.assertEqual(recs["--w"]["parentID"], "c1")          # first in Mosaic's order...
+        self.assertIn("set \"collection\" to choose", self.out)   # ...and said so
+
+    def test_unknown_names_and_types_stop_the_build(self):
+        for bad in ({"--x": {"type": "color", "value": "#000", "collection": "Nope"}},
+                    {"--x": {"type": "color", "value": "#000", "modes": {"Nope": "#111"}}},
+                    {"--x": {"type": "boxShadow", "value": "none"}}):
+            with self.assertRaises(SystemExit):
+                self.records(bad)
+
+    def test_untyped_default_collection_takes_any_type(self):
+        import build_page
+        doc = {"collection": [{"ID": "c", "status": "publish", "ordering": "a0", "data": {"name": "Default collection"}}],
+               "collectionMode": [{"ID": "m", "parentID": "c", "status": "publish", "ordering": "a0"}],
+               "collectionSkin": [{"ID": "s", "parentID": "c", "status": "publish", "ordering": "a0"}]}
+        spec = {"theme": {"variables": {"--gap": {"type": "lengthPercentage", "value": "16px"}}}}
+        r = build_page.theme_records(spec, doc, None)["collectionVariable"][0]["newRevisionRecord"]
+        self.assertEqual((r["parentID"], r["data"]["skinsData"]), ("c", {"s": {"m": {"value": "16px"}}}))
+
+    def test_read_back_catches_the_healed_white(self):
+        import build_page
+        recs, spec = self.records({"--c-ink": {"type": "color", "value": "rgb(26,26,26)"}})
+        doc = self.doc()
+        row = dict(recs["--c-ink"])
+        doc["collectionVariable"] = [row]
+        self.assertEqual(build_page.variable_problems(spec, doc), ([], []))
+        row["data"] = dict(row["data"], skinsData={"s-c1": {"m-light": {"value": "#FFF"}},
+                                                   "s-c2": {"m-light": {"value": "rgb(26, 26, 26)"}}})
+        hard, _ = build_page.variable_problems(spec, doc)
+        self.assertEqual(len(hard), 1)
+        self.assertIn("#FFF", hard[0])
+        with self.assertRaises(SystemExit):
+            import contextlib, io
+            with contextlib.redirect_stdout(io.StringIO()):
+                build_page.report_variables(spec, doc)
+
+
 class DirectoryEdition(unittest.TestCase):
     """directory-plugin/ is generated by scripts/build_directory.py for the Claude plugin
     directory: Markdown, JSON and an icon only, nothing that reads like a server login or
