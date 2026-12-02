@@ -516,7 +516,7 @@ def _published(rows):
     return sorted(live, key=lambda r: (str(r.get("ordering") or ""), r.get("ID") or ""))
 
 
-def variable_home(doc, custom_property, value):
+def variable_home(doc, custom_property, value, current=None):
     """(collection ID, its modes, its skins) for one theme variable.
 
     Collections, modes and skins are three flat lists on the document, and their
@@ -532,11 +532,30 @@ def variable_home(doc, custom_property, value):
     Several candidates (lengthPercentage is in Typography, Spacing, Size, Position
     and Border radius) are narrowed by the spec's `collection` (its name) or `group`
     (one of its `propertyGroups`), else the first in Mosaic's order is used and
-    named, so the choice is visible."""
+    named, so the choice is visible.
+
+    A variable that already exists (`current`, its row's parentID) STAYS in its
+    collection. Measured on 1.0.15 (2026-12-03, a nine-collection scratch theme):
+    committing the same ID under another parentID is a PHP fatal in heal()
+    ("CollectionVariableSkinDataDataSub instance required!" - the skinsData was
+    built for the old collection's skins), so the whole commit answers 500; and
+    deleting the row first, then re-creating it, makes Mosaic's detacher rewrite
+    every style that cites it to a literal value - the token link is gone for good.
+    So a variable placed by an older build (pre-1.49.0 put every type in the first
+    collection) keeps its place, and its value goes to THAT collection's first mode
+    and skins, which is what heal() reads."""
     vtype = value.get("type", "color")
     cols = _published(doc.get("collection"))
     if not cols:
         sys.exit("theme.variables needs a healed collection/mode/skin")
+    here = next((c for c in cols if current and c["ID"] == current), None)
+    if here:
+        want = value.get("collection")
+        if want and (here.get("data") or {}).get("name") != want:
+            print("  %s stays in collection %r (exists there; moving it would detach every style "
+                  "that cites it - move it in the editor if needed), not %r"
+                  % (custom_property, (here.get("data") or {}).get("name"), want))
+        return _home_parts(doc, custom_property, here)
     want = value.get("collection")
     if want:
         cand = [c for c in cols if (c.get("data") or {}).get("name") == want]
@@ -554,12 +573,16 @@ def variable_home(doc, custom_property, value):
         if len(cand) > 1:
             print("  %s (%s): %d collections take this type, using %r - set \"collection\" to choose"
                   % (custom_property, vtype, len(cand), (cand[0].get("data") or {}).get("name")))
-    cid = cand[0]["ID"]
+    return _home_parts(doc, custom_property, cand[0])
+
+
+def _home_parts(doc, custom_property, col):
+    cid = col["ID"]
     modes = [m for m in _published(doc.get("collectionMode")) if m.get("parentID") == cid]
     skins = [s for s in _published(doc.get("collectionSkin")) if s.get("parentID") == cid]
     if not (modes and skins):
         sys.exit("%s: collection %r has no published mode or skin"
-                 % (custom_property, (cand[0].get("data") or {}).get("name")))
+                 % (custom_property, (col.get("data") or {}).get("name")))
     return cid, modes, skins
 
 
@@ -651,11 +674,14 @@ def theme_records(spec, doc, surface):
         #
         # A UUIDv5 over the custom property is stable across runs and across machines
         # with no state to carry, so a rebuild REBINDS the row instead of adding one.
+        live = {r["ID"]: r for r in doc.get("collectionVariable") or []
+                if r.get("status", "publish") == "publish"}
         for custom_property, value in variables.items():
             vid = str(uuid.uuid5(VAR_NAMESPACE, custom_property))
             spec.setdefault("_varIDs", {})[custom_property] = vid
             vtype = value.get("type", "color")
-            collection, modes, skins = variable_home(doc, custom_property, value)
+            collection, modes, skins = variable_home(doc, custom_property, value,
+                                                     (live.get(vid) or {}).get("parentID"))
             recs.append({"newRevisionRecord": {
                 "ID": vid, "parentType": "collection", "parentID": collection,
                 "ordering": "a0", "status": "publish", "revision": "", "version": "",

@@ -48,6 +48,17 @@ served it as `#FFF`). Before v1.49.0 the collection, mode and skin were each the
 first of their own list, which on a multi-collection theme paired Color with another
 collection's mode and turned every colour token white.
 
+**A variable that already exists stays where it is.** Changing a live variable's
+collection is not something a commit can do: the same ID under another `parentID` is a
+PHP fatal inside `heal()` (`CollectionVariableSkinDataDataSub instance required!`, the
+commit answers 500 and writes nothing), and deleting the row first, then re-creating
+it, makes Mosaic's detacher rewrite every style that cites it to a literal value, so
+the token link is gone for good (both measured on 1.0.15). So the build keeps an
+existing variable in its collection, writes the value to THAT collection's first mode
+and skins, and says so when the spec's `collection` names another. This is the case
+for a non-colour variable a pre-1.49.0 build put in the first collection (Color); it
+renders correctly there. Move it in the editor if it matters.
+
 **Two brands in one theme need namespaced tokens and no variants at all.**
 Collection variables and variants are both theme-global: two specs that each
 declare `--ink` produce one `:root` with duplicate declarations, and two specs that
