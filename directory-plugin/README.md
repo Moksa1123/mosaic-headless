@@ -34,11 +34,7 @@ This is the **directory edition** of [mosaic-headless](https://github.com/Moksa1
 /plugin install mosaic-headless
 ```
 
-The full edition adds the page builder, the delivered-page verifiers and the theme tools:
-
-```bash
-npx mosaic-headless@1.49.1 claude-code --global
-```
+The full edition adds the page builder, the delivered-page verifiers and the theme tools. It is a separate package; see its [install instructions](https://github.com/Moksa1123/mosaic-headless#install).
 
 ## Quick start
 
