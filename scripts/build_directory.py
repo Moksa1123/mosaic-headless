@@ -48,6 +48,15 @@ FORBIDDEN = re.compile(
     r"|mosaic\.moksaweb|" + "1469" + "814|" + "6656" + "199|" + r"159\.65\.",
     re.I)
 
+# "Contains a download-and-run command" (directory review, v1.49.1 refused 2026-12-03:
+# `npx mosaic-headless@... claude-code --global` in README and SKILL.md). Point at the
+# full edition's own install instructions instead of showing a command.
+DOWNLOAD_RUN = re.compile(
+    r"\b(?:npx|bunx|pnpx|uvx|pipx\s+run|dlx)\b|\bnpm\s+(?:exec|init)\b|\byarn\s+dlx\b"
+    r"|(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^\n]*\|\s*(?:ba|z)?sh\b"
+    r"|(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b[^\n]*\|\s*(?:iex|python|node)\b",
+    re.I)
+
 REFERENCE_NOTE = (
     "> Directory edition: commands that mention `tools/` need the full edition (`npm` package "
     "`mosaic-headless`); this folder ships reference files only. The `wp` commands run on your "
@@ -237,6 +246,8 @@ def build() -> dict[str, bytes]:
         for i, line in enumerate(data.decode("utf-8").splitlines(), 1):
             if FORBIDDEN.search(line):
                 problems.append(f"{rel}:{i}: {line.strip()[:100]}")
+            if DOWNLOAD_RUN.search(line):
+                problems.append(f"{rel}:{i}: download-and-run command: {line.strip()[:100]}")
     if problems:
         raise SystemExit("directory edition would break the directory's rules:\n  " + "\n  ".join(problems))
     return out
