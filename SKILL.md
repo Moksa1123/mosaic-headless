@@ -6,7 +6,7 @@ license: "MIT"
 user-invocable: true
 metadata:
   author: "moksa (https://moksaweb.com)"
-  version: "1.49.2"
+  version: "1.49.3"
   homepage: "https://github.com/Moksa1123/mosaic-headless"
 ---
 

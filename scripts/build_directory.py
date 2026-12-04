@@ -8,7 +8,7 @@ folder from the repository's own sources so nothing is maintained twice:
     data/*.csv, data/browser-verification/*.csv   -> data/*.json (split when large)
     references/*.md (not tools.md, maintenance.md) -> references/*.md
     SKILL.md description, references/data-files.md -> SKILL.md (scripts/directory/SKILL.md.tmpl)
-    .claude-plugin/plugin.json, icon.png, LICENSE  -> the plugin manifest, icon, licence
+    .claude-plugin/plugin.json, icon.png, LICENSE  -> the plugin manifest, ./icon.png, licence
     scripts/directory/README.md.tmpl              -> README.md
 
 Scripts, CSV and package files are left out; the edition must not mention server
@@ -34,7 +34,10 @@ SKILL_DIR = "skills/mosaic-headless"
 REPO = "https://github.com/Moksa1123/mosaic-headless"
 MOSAIC_VERSION = "1.0.13"          # the plugin the source tables were last extracted from (upgrading.md)
 MAX_JSON = 240 * 1024              # the directory holds non-image files over 256 KiB for review
-SKIP_REFERENCES = {"tools.md", "maintenance.md"}   # about the scripts this edition does not ship
+# tools.md, maintenance.md: about the scripts this edition does not ship.
+# server-thumbnails.md: a procedure that downloads a Chrome binary and has the site run it,
+# which the directory review reads as a download-and-run command (v1.49.2 refused 2026-12-04).
+SKIP_REFERENCES = {"tools.md", "maintenance.md", "server-thumbnails.md"}
 ALLOWED_SUFFIXES = {".md", ".json", ".png"}
 UNSAFE = {"COMMIT_500", "COMMIT_502", "BROKE_PAGE"}
 
@@ -205,6 +208,9 @@ def plugin_json(values: dict) -> str:
     pj["documentationUrl"] = f"{REPO}/tree/main/directory-plugin#readme"
     pj["privacyPolicyUrl"] = f"{REPO}/tree/main/directory-plugin#what-it-runs-and-connects-to"
     pj["skills"] = [f"./{SKILL_DIR}"]
+    # "Put only the manifest inside .claude-plugin/" (directory pre-submission checklist);
+    # v1.49.2 was refused for "files outside the allowed list" with the icon there.
+    pj["icon"] = "./icon.png"
     return json.dumps(pj, ensure_ascii=False, indent=2) + "\n"
 
 
@@ -231,12 +237,14 @@ def build() -> dict[str, bytes]:
     files["LICENSE"] = re.sub(r" \(https?://(?:www\.)?moksaweb\.com/?\)", "",
                               (ROOT / "LICENSE").read_text(encoding="utf-8"))
     files[".claude-plugin/plugin.json"] = plugin_json(values)
-    files[".claude-plugin/icon.png"] = (ROOT / ".claude-plugin" / "icon.png").read_bytes()
+    files["icon.png"] = (ROOT / ".claude-plugin" / "icon.png").read_bytes()
 
     out = {k: v if isinstance(v, bytes) else v.replace("\r\n", "\n").encode("utf-8") for k, v in files.items()}
     problems = []
     for rel, data in out.items():
         suffix = Path(rel).suffix or rel
+        if rel.startswith(".claude-plugin/") and rel != ".claude-plugin/plugin.json":
+            problems.append(f"{rel}: only the manifest may sit in .claude-plugin/")
         if suffix not in ALLOWED_SUFFIXES and rel != "LICENSE":
             problems.append(f"{rel}: file type not allowed in the directory edition")
         if rel.endswith(".png"):
