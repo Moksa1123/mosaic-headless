@@ -2166,6 +2166,13 @@
   },
   {
    "registry": "DeployTargets",
+   "id": "bunny",
+   "label": "",
+   "namespace": "Mosaic\\Plugins\\Pro\\DeployTargets\\Bunny",
+   "file": "Mosaic/Plugins/Pro/DeployTargets/Bunny/DeployTargetBunny.php"
+  },
+  {
+   "registry": "DeployTargets",
    "id": "cloudflare",
    "label": "",
    "namespace": "Mosaic\\Plugins\\Pro\\DeployTargets\\Cloudflare",

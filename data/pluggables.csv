@@ -307,6 +307,7 @@ Paths,single.php,,,Mosaic/Plugins/Paths/PathSingle.php
 Paths,taxonomy,,,Mosaic/Plugins/Paths/PathTaxonomies.php
 Paths,page,,,Mosaic/Plugins/Paths/PathTaxonomiesSingle.php
 Paths,post,,,Mosaic/Plugins/Paths/PathTaxonomiesSingle.php
+DeployTargets,bunny,,Mosaic\Plugins\Pro\DeployTargets\Bunny,Mosaic/Plugins/Pro/DeployTargets/Bunny/DeployTargetBunny.php
 DeployTargets,cloudflare,,Mosaic\Plugins\Pro\DeployTargets\Cloudflare,Mosaic/Plugins/Pro/DeployTargets/Cloudflare/DeployTargetCloudflare.php
 DeployTargets,folder,,Mosaic\Plugins\Pro\DeployTargets\Folder,Mosaic/Plugins/Pro/DeployTargets/Folder/DeployTargetFolder.php
 DeployTargets,zip,,Mosaic\Plugins\Pro\DeployTargets\Zip,Mosaic/Plugins/Pro/DeployTargets/Zip/DeployTargetZip.php
