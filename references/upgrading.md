@@ -615,3 +615,57 @@ size moved more than 1.30%. The WP-CLI JSON export was identical apart from its 
 stamp and `theme_import.php` + `theme_zip_compare.php` passed 22 of 22 (copy deleted).
 Not re-run on 1.0.15: `sync_nodes.py` on a throwaway site (the commit path is unchanged),
 the sweeps and the browser passes.
+
+## 1.0.15 → 1.0.16
+
+Offered as an update on the live test site and installed there on 2026-12-10; the
+installed tree was diffed against 1.0.15.
+
+**No data migration.** `defines.php`: `version 1.0.16`, `dataVersion 1.0.12`. No table
+changed (`SHOW CREATE TABLE` identical for every `wp_mosaic_*` table), and the REST index
+still has 120 routes. Twelve PHP files changed; the rest is the editor and admin
+bundles, the theme stylesheet and translations.
+
+**Re-extracted:** ten of the eleven source tables are byte for byte the same.
+`pluggables.csv` gained one row: DeployTargets (Pro) `bunny`.
+
+**Bunny.net deploy target (Pro static export).** A third destination beside `zip`,
+`folder` and `cloudflare`. Settings: `zoneName` (a Storage zone, which must have a Pull
+zone linked), `apiKey` (the account API key, a secret field) and an optional `folder`.
+Milestones `upload` (zone lookup, listing, SHA-256 comparison, upload, delete) and
+`purge` (purges the linked pull zones). Two things to know before pointing it at a zone:
+- **Inside the folder it deletes every file the build does not have; with no folder
+  that is the whole zone** (Bunny's own `bunnycdn_errors/` and the zone's 404 page
+  excepted). Never aim it at a zone that holds anything else.
+- A zone has one 404 page, so the site exported last owns it.
+The zone's storage credential it looks up is kept in the run's lock row, not in the
+state file in the run's working folder.
+Not run here. `tools/static_export.py` still exports only to a ZIP or a server folder
+and cancels any other saved destination.
+
+**Image elements, measured on the site by calling the new code:**
+- A width or height left empty is filled from the file. Before, both came from the
+  file as is, so `width 600` on a 1200×800 file gave `600 × 800` (stretched box);
+  now the empty side follows the file's ratio: `600 × 400`, and height `400` alone
+  gives `600 × 400`. A non-numeric side (`50%`) still takes the file's other value as is.
+- The SVG size reader looks at the first 4 KB of the file, not 100 bytes, and reads only
+  the root `<svg>` tag: `120px`/`40px` → 120×40 (unitless or px only), `em` falls back to
+  the `viewBox` (300×100), `viewBox="0,0,24.5,12.4"` → 25×12, an `<svg>` after 600 bytes
+  of comments → found. 1.0.15 returned no size for the px, comma and late cases.
+- The theme stylesheet now gives a `.m-image` that has a non-empty, non-zero width and
+  height `contain: size` with `contain-intrinsic-size: attr(width px) attr(height px)` in
+  browsers that support `attr()` lengths, so a lazy image holds its box before it loads;
+  `img { width: initial }` no longer applies to `sizes="auto"` images.
+
+**Other:** the admin menu icon and the hidden first submenu item moved into
+`AdminMenuItem` (both the run layer and the upgrade layer); nothing else in the node
+writers, the editor commit, forms, templates or WooCommerce changed in PHP.
+
+**On the live site:** `wp plugin update mosaic` as the application user (the files came
+out 755/644; set back to 775/664). Database dump and the 1.0.15 folder kept on the
+server first. Tables, the row baseline, the override health and the roots (239, no
+duplicates) were the same before and after; the same 90 pages answered (88 × 200, 301,
+302; `/shop/` is still the WooCommerce coming-soon 406 without a query string), no
+page's size moved more than 1.22%. The WP-CLI JSON export was identical apart from its
+time and version stamp; `theme_import.php` + `theme_zip_compare.php` passed 22 of 22
+(copy deleted). Not re-run on 1.0.16: `sync_nodes.py`, the sweeps and the browser passes.
