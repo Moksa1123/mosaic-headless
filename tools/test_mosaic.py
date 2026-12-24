@@ -444,6 +444,15 @@ class SyncNodesPlan(unittest.TestCase):
         return self.bp.flatten(self.bp.refresh_node_ids(tree), top, "DOC", self.surface, False,
                                parent_type="template-internal")
 
+    def test_only_home_selects_the_front_page(self):
+        pages = [{"slug": ""}, {"slug": "about"}, {"slug": "plan"}]
+        slugs = lambda *only: [p["slug"] for p in self.sn.select_pages(pages, set(only))]
+        self.assertEqual(slugs(), ["", "about", "plan"])
+        self.assertEqual(slugs("home"), [""])
+        self.assertEqual(slugs("home", "plan"), ["", "plan"])
+        self.assertEqual(slugs("about"), ["about"])
+        self.assertEqual(slugs("shell"), [])
+
     def test_identical_tree_needs_nothing(self):
         same, struct, updates, _ = self.sn.plan(self.flat(self.tree(), "S"), "S", self.flat(self.tree(), "L"), "L")
         self.assertTrue(same)
