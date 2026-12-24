@@ -310,6 +310,23 @@ value per mode is one of two providers:
   copied to `wp-content/cache/mosaic/web/googlefonts/`), `criticalPreload` (an HTTP
   preload of the font CSS, not of font files). There is no font-file preload.
 
+**`saveGoogleFontsLocally` covers `google` font variables and nothing else.** A
+Google Fonts `<link>` or `@import` written by hand - in a `code` element, a header
+snippet, custom CSS - never passes through Mosaic's font cache and keeps loading from
+fonts.googleapis.com with the setting on. With no published `google` font variable in
+the active theme the code stops before the cache (`FontRenderingManager::enqueueGoogleFonts`),
+so there is no `googlefonts/` folder either. Move the font into a variable and delete
+the hand-written link. To check, look in the page source for `id='mosaic-google-fonts-css'`:
+
+| in the page source | meaning |
+|---|---|
+| the id, `href` under `cache/mosaic/web/googlefonts/` | saved locally |
+| the id, `href` on fonts.googleapis.com | the setting is off, or the server could not download the CSS (Mosaic falls back) |
+| no such id, but a fonts.googleapis.com link | the link is hand-written; the setting cannot reach it |
+
+From the source, an unwritable cache folder is not a fallback case: the write result
+is not checked, so the local URL is printed anyway and the font file is missing.
+
 Lighthouse mobile, median of three, a Chinese page (h1 700, body 400 + 500, a
 Poppins 600 label) on the demo site:
 

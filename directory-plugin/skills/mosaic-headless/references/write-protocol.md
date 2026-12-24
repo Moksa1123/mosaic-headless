@@ -34,7 +34,8 @@ still loads as a file.
 The keys it holds (`MosaicSettingsMResource`): `smallNudge`, `bigNudge`,
 `previewTargetBlank`, `keepAddPanelOpen`, `manualAssignEnabledForPostTypes` (which
 post types get the "assign template" control), `historyLimit`, `fontDisplay`
-(default `block`), `saveGoogleFontsLocally`, `googleFontsCacheExpirationTime`,
+(default `block`), `saveGoogleFontsLocally` (the string `"1"`; `google` font variables
+only, see styling.md), `googleFontsCacheExpirationTime`,
 `allowTrackingUsageData`, `scriptsInline`, `criticalPreload` (sends HTTP
 `Link: rel=preload` for the critical scripts), `wpEmoji`, `serverSideThumbnailRender`,
 the `turnstile*` / `recaptcha*` CAPTCHA keys, `googleMapsApiKey`,
