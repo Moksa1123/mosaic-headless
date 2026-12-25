@@ -24,7 +24,8 @@ node scripts/check-release.mjs
 # 2. on a branch: bump without tagging. The `version` script syncs SKILL.md, the
 #    platform templates and .claude-plugin/plugin.json, and rebuilds directory-plugin/
 git switch -c release-x.y.z
-npm version minor --no-git-tag-version      # or patch / major
+npm version minor --no-git-tag-version      # or patch / major; never drop the flag: without it
+                                            # npm tags and `postversion` runs git push --tags
 git commit -am "vX.Y.Z - <what changed>"
 git push -u origin release-x.y.z
 gh pr create --fill
@@ -55,3 +56,11 @@ no separate agreement is needed (owner's decision, 2026-11-29). Other projects
 import `build_page.py`, `build_site.py` and `sweep_node_types.py` from the
 installed copy, so tell their owners afterwards which of the three changed, with
 the md5 of each before and after the refresh.
+
+Overwrite an installed copy only after its backup is proven readable:
+
+1. Diff the installed copy against the tag it came from. A difference is somebody's
+   unreleased edit: bring it into the repo first, or ask, and do not overwrite it.
+2. Back up the files to be replaced and read the backup back (compare md5).
+3. Copy only if step 2 passed. Chain the commands with `&&`, never `;` - on
+   2026-12-25 the backup failed, `;` carried on, and the old files were overwritten.

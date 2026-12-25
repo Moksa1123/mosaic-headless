@@ -690,6 +690,13 @@ def sync_page(run: Run, page: dict, binding: dict, surface, comps) -> None:
             run.failed = True
 
 
+def select_pages(pages: list, only: set) -> list:
+    """The spec's pages --only names; everything when it names nothing. The front page
+    has an empty slug, which a comma list cannot carry, so it is called `home`.
+    A page really slugged `home` keeps answering to its own slug, so both are selected."""
+    return [p for p in pages if not only or p["slug"] in only or (not p["slug"] and "home" in only)]
+
+
 def main() -> int:
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, "reconfigure"):
@@ -698,7 +705,7 @@ def main() -> int:
     ap.add_argument("--config", help="JSON with base/cookie/nonce/themeID/version; or the MOSAIC_* environment variables")
     ap.add_argument("--site", required=True, help="the site spec build_site.py built from")
     ap.add_argument("--bindings", required=True, help="output of: wp eval-file tools/list_bindings.php <themeID>")
-    ap.add_argument("--only", help="comma list of: shell, and/or page slugs (default: everything in the spec)")
+    ap.add_argument("--only", help="comma list of: shell, and/or page slugs; home is the front page (empty slug), plus a page really slugged home (default: everything in the spec)")
     ap.add_argument("--attr", help="comma list of attrIDs: compare and write only those subtrees")
     ap.add_argument("--apply", action="store_true", help="write; without it nothing is written")
     ap.add_argument("--backup", default="sync-backup-%s" % time.strftime("%Y%m%d-%H%M%S"),
@@ -713,7 +720,7 @@ def main() -> int:
     posts = bindings.get("posts") or {}
     only = set((a.only or "").split(",")) - {""}
 
-    pages = [p for p in site.get("pages", []) if not only or p["slug"] in only]
+    pages = select_pages(site.get("pages", []), only)
     missing = [p["slug"] for p in pages if str(p.get("post_id")) not in posts]
     if missing:
         print("REFUSE: no template bound to %s - build those pages with build_site.py first" % ", ".join(missing))
