@@ -452,6 +452,8 @@ class SyncNodesPlan(unittest.TestCase):
         self.assertEqual(slugs("home", "plan"), ["", "plan"])
         self.assertEqual(slugs("about"), ["about"])
         self.assertEqual(slugs("shell"), [])
+        pages.append({"slug": "home"})             # its own slug still selects it
+        self.assertEqual(slugs("home"), ["", "home"])
 
     def test_identical_tree_needs_nothing(self):
         same, struct, updates, _ = self.sn.plan(self.flat(self.tree(), "S"), "S", self.flat(self.tree(), "L"), "L")

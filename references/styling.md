@@ -325,6 +325,17 @@ the hand-written link. To check, look in the page source for `id='mosaic-google-
 From the source, an unwritable cache folder is not a fallback case: the write result
 is not checked, so the local URL is printed anyway and the font file is missing.
 
+Two things to check after adding or editing a `google` font variable (demo, 1.0.16):
+
+- **List every weight the pages use.** A weight above the heaviest one loaded is
+  drawn by the browser as a fake bold; on dense CJK glyphs the strokes visibly blur
+  (Noto Sans TC loaded to 500, headings at 600-800). Read the computed `font-weight`
+  of the text, not the design's list.
+- **The font CSS gets a new file name**, and a page cache can keep serving HTML that
+  names the old one, which may be gone: the page then loads no web font. Purge the
+  page cache first and the proxy (Varnish) after it has finished, not at the same
+  time; then request the `href` found in a served page and expect 200.
+
 Lighthouse mobile, median of three, a Chinese page (h1 700, body 400 + 500, a
 Poppins 600 label) on the demo site:
 
